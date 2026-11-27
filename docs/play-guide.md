@@ -12,6 +12,14 @@
 
 The pot strip shows the hand number, blinds, and stage. The title scrolls away while the pot and community cards stay visible. When dealing starts, the board moves to the top of the screen. Seat colors show confirmed actions: blue for bets/raises, matching calls green, folded seats faded red, and all-in gold. Betting history is grouped by street.
 
+### Turn screen
+
+Handoffs and private turns fill the screen. The board and pot stay above the acting player’s cards and choices. Each betting action has a confirmation; Check does not commit immediately.
+
+**View table** hides private cards and shows the seats, stacks, and betting history. **Return to your turn** returns to the same player with cards concealed. Browser Back from this table view returns to the turn first. Settings still contains Save & Leave.
+
+Expandable Hand details sits directly below the private cards and Peek button, before the betting controls. The amount to pay and the round total share a compact row. Shared readiness and Showdown actions appear directly below the board. Runout votes show the eligible public hands and choices for one, two, or three runs.
+
 ### Private guidance
 
 Expand **Hand details**, then Peek. Guidance explains the best five cards and one-card straight/flush draws, using only your cards and the revealed board. It hides with private cards. Tap-to-reveal is available for longer reading. The game-wide setting controls new explanations at Peek and showdown.
@@ -35,6 +43,8 @@ Seats show hand categories and equity bars; player details show Win/Tie and best
 ## Equity calculator
 
 Choose **Study → Equity calculator**. Select 2–10 players, enter two known cards each, and choose Preflop (no board), Flop (3), Turn (4), or River (5). The picker disables used cards and advances within the current hand or board. Calculations start automatically when the inputs form a valid stage.
+
+Each player has a **Hand details** dropdown. It explains the starting hand before the flop, then highlights the best five cards and explains one-card straight or flush draws. On the river, it shows only the made hand. Guidance uses that player’s hole cards and the board; a draw does not promise an available card or a win. Details remain readable while equity calculates or is cancelled.
 
 Removing entered cards through Reset, a lower player count, or an earlier street requires confirmation. Reset keeps names, player count, and selected stage. Edits discard outdated results. Cancel hides incomplete results; **Calculate again** restarts. Entries stay during same-visit navigation but reset on reload.
 

@@ -834,3 +834,67 @@ test('community board disclosure hides cards and verdict without changing the sa
  assert.equal(ids.get('mp-board-cards-0').hidden,false);
  assert.equal(ids.get('mp-board-result-0').hidden,false);
 });
+
+test('Equity hand details explain visible cards, survive edits, and clear incomplete guidance',()=>{
+ const p=equityPage(),app=p.ids.get('pocket-app'),before=p.saved;
+ assert.match(app.innerHTML,/Choose both hole cards and complete/);
+ p.pick('p:0:0',['Ah','Kh']);
+ assert.match(app.innerHTML,/Ace–king, suited/);
+ const detail=app.querySelectorAll('[data-eq-guidance]')[0];detail.open=true;detail.ontoggle();
+ p.stage(3);assert.doesNotMatch(app.innerHTML,/Ace–king, suited/);
+ p.pick('b:0',['Qh','Jh','2c']);
+ assert.match(app.innerHTML,/data-eq-guidance="0" open/);
+ assert.match(app.innerHTML,/Flush draw/);assert.match(app.innerHTML,/straight draw/i);
+ assert.match(app.innerHTML,/outlined cards make the hand/);
+ p.pick('p:1:0',['As','Ad']);p.ids.get('eq-cancel').onclick();
+ assert.match(app.innerHTML,/Flush draw/);
+ p.stage(5);p.pick('b:3',['3d','4s']);
+ assert.doesNotMatch(app.innerHTML,/You could make/);
+ app.querySelectorAll('[data-eq-slot]').find(e=>e.dataset.eqSlot==='p:0:0').onclick();p.ids.get('eq-picker-clear').onclick();
+ assert.match(app.innerHTML,/Choose both hole cards and complete/);
+ assert.equal(p.saved,before);
+});
+
+test('full-screen turns conceal table inspection and Back returns without ending the turn',async()=>{
+ const p=page(savedFlop('tap')),ids=p.ids,app=ids.get('pocket-app');ids.get('resume-game').onclick();
+ assert.match(app.className,/turn-focused/);assert.match(app.innerHTML,/id="shared-table" hidden/);
+ app.querySelectorAll('[data-command]').find(e=>e.dataset.command==='ready').onclick();
+ const before=JSON.parse(p.saved);assert.match(app.innerHTML,/Stay without adding chips/);
+ assert.ok(app.innerHTML.indexOf('id="peek-button"')<app.innerHTML.indexOf('id="details-toggle"'));
+ assert.ok(app.innerHTML.indexOf('id="details-toggle"')<app.innerHTML.indexOf('betting-actions'));
+ ids.get('peek-button').onclick();ids.get('view-table').onclick();
+ assert.doesNotMatch(app.className,/turn-focused/);assert.match(app.innerHTML,/Return to your turn/);
+ assert.doesNotMatch(app.innerHTML,/id="private-cards"/);assert.doesNotMatch(app.innerHTML,/data-bet=/);
+ assert.deepEqual(JSON.parse(p.saved),before);
+ p.browser.history.go(-1);await new Promise(setImmediate);
+ assert.equal(p.browser.location.pathname,'/play');assert.notEqual(ids.get('home-confirm').open,true);
+ assert.match(app.className,/turn-focused/);assert.match(app.innerHTML,/Face-down card/);
+ assert.deepEqual(JSON.parse(p.saved).moves,before.moves);
+ ids.get('view-table').onclick();ids.get('return-turn').onclick();
+ assert.match(app.innerHTML,/id="peek-button"/);
+ ids.get('view-table').onclick();p.windowEvents.blur.forEach(fn=>fn());
+ assert.match(app.innerHTML,/Pass to/);assert.match(app.className,/turn-focused/);
+});
+
+test('shared readiness controls come before seats',()=>{
+ const p=page(savedFlop()),ids=p.ids,app=ids.get('pocket-app');ids.get('resume-game').onclick();
+ for(let i=0;i<2;i++){
+  app.querySelectorAll('[data-command]').find(e=>e.dataset.command==='ready').onclick();
+  app.querySelectorAll('[data-bet]').find(e=>e.dataset.bet==='check').onclick();ids.get('action-confirm').onclick();
+ }
+ assert.doesNotMatch(app.className,/turn-focused/);
+ assert.ok(app.innerHTML.indexOf('data-command="continue"')<app.innerHTML.indexOf('id="shared-table"'));
+});
+
+
+test('full-screen runout voting shows public hands and preserves votes during table inspection',()=>{
+ const p=page(savedFlop('tap',true,'allin')),ids=p.ids,app=ids.get('pocket-app');ids.get('resume-game').onclick();
+ app.querySelectorAll('[data-command]').find(e=>e.dataset.command==='ready').onclick();
+ assert.match(app.className,/turn-focused/);assert.match(app.innerHTML,/aria-label="Public hands"/);
+ assert.equal(app.querySelectorAll('[data-vote]').length,3);
+ const before=p.saved;ids.get('view-table').onclick();ids.get('return-turn').onclick();
+ assert.equal(p.saved,before);assert.match(app.innerHTML,/aria-label="Public hands"/);
+ assert.equal(ids.get('private-guidance').innerHTML,'');
+ app.querySelectorAll('[data-vote]').find(e=>e.dataset.vote==='1').onclick();
+ assert.doesNotMatch(app.className,/turn-focused/);assert.match(app.innerHTML,/Deal turn/);
+});

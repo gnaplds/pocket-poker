@@ -370,3 +370,45 @@ html[data-theme] .mp-board .board-toggle:focus-visible{outline:2px solid #fffcef
 .board-toggle[aria-expanded="false"]>span{transform:rotate(-45deg);margin-bottom:0}
 .mp-board .board-cards[hidden]{display:none}
 .mp-board .board-line:has(.board-cards[hidden]){display:inline-flex;vertical-align:top;justify-content:flex-start;width:auto;margin:0 8px 0 0;gap:0}
+
+.eq-guidance{margin-top:8px;border-top:1px solid var(--line)}
+.eq-guidance>summary{min-height:44px;padding:12px 0;cursor:pointer;font-size:14px;font-weight:600}
+.eq-guidance>summary:focus-visible{outline:2px solid currentColor;outline-offset:2px;border-radius:4px}
+.eq-guidance .hand-guidance{border-top:0;padding-top:0}
+.eq-guidance .guide-card small{font-size:12px;color:var(--muted)}
+.eq-guidance .guide-card{width:48px}
+
+/* Private decisions own the viewport; shared play uses the table's single scroll area. */
+.game-screen .turn-box{box-shadow:none}
+.game-active:not(.turn-focused) .turn-box{height:auto;max-height:none;overflow:visible;margin:0;padding:16px 0;border:0;border-radius:0;background:transparent}
+.game-active.turn-focused .game-scroll{display:contents}
+.game-active.turn-focused .game-top,.game-active.turn-focused .mp-board{flex-shrink:0}
+.game-active.turn-focused .turn-box{flex:1 1 auto;height:auto;max-height:none;overflow:auto;border:0;border-radius:0;scrollbar-gutter:auto;background:var(--surface)}
+.game-screen #shared-table[hidden]{display:none}
+.game-active.turn-focused .private-heading{align-items:flex-start;gap:12px;margin-bottom:12px}
+.game-active.turn-focused .private-heading h2{min-width:0;font-size:22px;line-height:1.2;padding-top:8px}
+.game-active.turn-focused #view-table{flex-shrink:0;min-height:44px;font-size:13px}
+.game-active.turn-focused .turn-amount{display:flex;flex-direction:column;gap:4px;margin:0 0 16px;font-variant-numeric:tabular-nums}
+.turn-amount span{font-size:13px;color:var(--muted)}
+.game-active.turn-focused .private-strip{margin-bottom:16px}
+.game-active.turn-focused .private-cards .card{width:48px;height:66px;font-size:30px}
+.game-active.turn-focused .peek-control{height:66px}
+.game-active.turn-focused .betting-actions button{height:auto;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:10px 8px}
+.game-active.turn-focused .betting-actions button small{max-width:100%;white-space:normal;font-size:12px;line-height:1.3;font-weight:400;color:inherit}
+.game-active.turn-focused .raise-slider[hidden]{display:none}
+.game-active.turn-focused #private-guidance:not([hidden]){max-height:none;overflow:visible;margin:8px 0}
+.turn-details{margin-top:12px}
+.turn-details>.details-toggle{min-height:44px;background:transparent}
+.turn-details>p.subtle{font-size:12px;margin:4px 0 8px}
+.game-active.turn-handoff .turn-box{display:flex;align-items:center;justify-content:center}
+.game-active.turn-handoff .handoff{width:100%;max-width:440px;margin:auto}
+.game-active.turn-handoff .handoff h2{font-size:28px;overflow-wrap:anywhere}
+.game-active.turn-handoff .handoff p{font-size:14px;line-height:1.5}
+.vote-hands{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}
+.vote-hands>div{min-width:0}.vote-hands strong{font-size:14px;overflow-wrap:anywhere}
+.vote-hands .hole-cards{justify-content:flex-start;margin:8px 0}.vote-hands .card{width:40px;height:55px;font-size:25px}
+#return-turn{width:100%;min-height:48px}
+
+.game-active.turn-focused #raise-selection{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;min-height:0;font-size:12px}
+.game-active.turn-focused #raise-selection strong{font-size:12px}
+.game-active.turn-focused .turn-details{margin:0 0 12px}

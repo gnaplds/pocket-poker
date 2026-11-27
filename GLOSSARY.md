@@ -27,6 +27,9 @@ A player's fixed place in the clockwise order around the table. A seat stays in 
 **Handoff**:
 The transfer of the device to the next acting player while private cards are concealed.
 
+**Turn view**:
+The acting player's view of the board, pot, own cards, and available decision. Viewing the shared table does not end that player's turn.
+
 **Peek**:
 A temporary view of the acting player's own hole cards and any enabled hand guidance. Other players' private cards remain concealed.
 
