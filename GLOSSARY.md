@@ -2,6 +2,35 @@
 
 Terms used for the Texas Hold’em simulator and shared-phone multiplayer game.
 
+## Online play
+
+**Online multiplayer**:
+A game in which friends join the same room from separate devices, each seeing their own private cards and the shared table.
+
+**Room**:
+A private gathering place where invited players join to play together.
+
+**Room deletion**:
+Ending a room for all participants and invalidating its invitation. An unfinished hand is discarded. The host can delete the room; it also closes when its last seated player explicitly leaves the lobby. Leaving during a game preserves the room.
+
+**Guest player**:
+A player who joins with a nickname without creating an email-and-password account. Their identity is distinct from their displayed nickname.
+
+**Room code**:
+A code used to find and request entry to a room. It does not establish ownership of another player's seat.
+
+**Room host**:
+The participant responsible for approving entrants and controlling shared game flow. The host may occupy a playing seat or act as dealer only; this role is separate from the computer running the game server.
+
+**Dealer-only host**:
+A room host without a playing seat or hole cards. This administrative role is distinct from the rotating dealer button and grants no access to other players' private cards.
+
+**Call Clock**:
+A request that starts a limited decision countdown for the acting player after their initial thinking period. It is distinct from the deadline for voting on runouts.
+
+**Lobby**:
+The room's gathering stage before a game starts, where guests obtain seats and confirm they are ready.
+
 ## Language
 
 **Board result**:
@@ -15,7 +44,23 @@ A game in which several people share one device, passing it to the person whose 
 _Avoid_: Online multiplayer
 
 **Game session**:
-A series of hands played by the same group, with each player's chips carrying from one hand to the next.
+A series of hands under one game's rules, with remaining chips carrying between hands. A Casual group may change between hands; a Tournament has a fixed field.
+
+**Casual game**:
+A game with fixed blinds, approved between-hand chip additions and entry, and no fixed overall finish.
+
+**Tournament**:
+A game with a fixed field and chip supply, increasing blind levels, and elimination when a player runs out of chips.
+
+**Starting stack**:
+The play-chip amount assigned to each player when entering a game, also used as the amount of a Casual chip addition.
+_Avoid_: Monetary buy-in
+
+**Chip addition**:
+An approved increase to a Casual player's stack between hands, including a return after reaching zero chips.
+
+**Blind level**:
+A scheduled pair of small- and big-blind amounts in a Tournament. Each hand uses the level assigned when that hand starts.
 
 **Rematch**:
 A new game session for the same full group, including players eliminated from the previous game. Names and settings carry over, all stacks reset to the starting amount, and a new first dealer is chosen.

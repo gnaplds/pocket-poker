@@ -26,7 +26,7 @@ function page(saved=null,workerAvailable=true,saveFails=false,initialPath='/',pr
     setAttribute(){}
     querySelectorAll(selector){const key=selector.match(/^\[data-([\w-]+)\]$/)?.[1];return key?(this.children||[]).filter(el=>key in el.dataset):[];}
     querySelector(){return null;}
-    insertAdjacentHTML(position,markup){this.markup=position==='afterbegin'?markup+this.innerHTML:this.innerHTML+markup;}
+    insertAdjacentHTML(position,markup){this.innerHTML=position==='afterbegin'?markup+this.innerHTML:this.innerHTML+markup;}
     append(){}
     remove(){this.removed=true;}
     focus(){}
@@ -51,7 +51,7 @@ function page(saved=null,workerAvailable=true,saveFails=false,initialPath='/',pr
   const browser=require('./history.cjs')(initialPath,windowEvents);
   class TestWorker{constructor(url){this.url=url;if(!workerAvailable)throw Error('Worker unavailable');workers.push(this);}postMessage(data){this.request=data;}terminate(){this.terminated=true;}}
   const media={matches:true,addEventListener(){}};
-  const ctx=vm.createContext({Worker:TestWorker,Blob,URL,document,crypto:webcrypto,matchMedia:()=>media,localStorage:{getItem:key=>key==='pocket-poker-preferences-v1'?preferences:saved,setItem:(key,value)=>{if(saveFails)throw Error("Storage full");if(key==='pocket-poker-preferences-v1')preferences=value;else saved=value;}},window:{history:browser.history,location:browser.location,addEventListener:(type,fn)=>{(windowEvents[type]??=[]).push(fn);},scrollTo(options){scrolls.push({options,saved});}},setTimeout,clearTimeout});
+  const ctx=vm.createContext({Worker:TestWorker,Blob,URL,document,crypto:webcrypto,matchMedia:()=>media,localStorage:{getItem:key=>key==='pocket-poker-preferences-v1'?preferences:saved,setItem:(key,value)=>{if(saveFails)throw Error("Storage full");if(key==='pocket-poker-preferences-v1')preferences=value;else saved=value;}},window:{history:browser.history,location:browser.location,addEventListener:(type,fn)=>{(windowEvents[type]??=[]).push(fn);},scrollTo(options){scrolls.push({options,saved});}},setTimeout,clearTimeout,setInterval:()=>0,clearInterval:()=>{}});
   for(const [,script] of html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g))vm.runInContext(script,ctx);
   return {browser,media,get preferences(){return preferences;},get reloads(){return reloads;},ids,workers,flights,scrolls,windowEvents,documentEvents,document,get saved(){return saved;}};
 }
@@ -596,7 +596,7 @@ function finishedGroup(){
  const html=require('./load-page.cjs')(),ctx=vm.createContext({});
  for(const id of ['poker-engine','poker-session'])vm.runInContext(html.match(new RegExp('<script id="'+id+'">([\\s\\S]*?)</script>'))[1],ctx);
  const M=ctx.Match,P=ctx.Poker,prefix='2c As 3d Ah 5c Jc 9s 7h 6c 4d 8c Qs'.split(' '),deck=[...prefix,...P.fullDeck().filter(c=>!prefix.includes(c))];
- let s=M.start(['Alex','Blair','Casey'],deck,1,'tap',false);
+ let s=M.start(['Alex','Blair','Casey'],deck,1,'tap',false,{format:'tournament',startingStack:20});
  s.seed={deck,stacks:[0,30,30],button:1,sb:1,bb:2};s.game=P.create(3,deck,{...s.seed,manualShowdown:true});
  for(let i=0;i<100&&M.view(s).phase!=='result';i++){
   const v=M.view(s);let c;
@@ -632,7 +632,7 @@ test('Hand details needs Peek, clears content on collapse, and resets on a priva
 });
 
 test('ten long-named seats use the same private controls and finish a fold hand once',()=>{
- const raw=JSON.parse(savedFlop());raw.names=Array.from({length:10},(_,i)=>'Long player name '+(i+1));
+ const raw=JSON.parse(savedFlop());raw.names=Array.from({length:10},(_,i)=>'Long player name '+(i+1));raw.initialPlayers=10;raw.chipSupply=200;
  raw.seed={...raw.seed,stacks:Array(10).fill(20),button:0,sb:1,bb:2};raw.moves=Array.from({length:20},()=>({type:'deal'}));raw.phase='public';raw.runChoice=null;raw.voters=null;
  const p=page(JSON.stringify(raw)),{ids}=p,app=ids.get('pocket-app');ids.get('resume-game').onclick();
  const command=type=>app.querySelectorAll('[data-command]').find(e=>e.dataset.command===type).onclick();
@@ -773,7 +773,7 @@ test('equity name fields keep visible labels and card picker keeps a separate cl
 
 test('eliminated seats leave the table layout without changing player identities or clockwise order',()=>{
  const raw=JSON.parse(savedFlop());
- raw.names=['Gone','Blair','Casey','Drew'];raw.moves=[];raw.phase='dealing';raw.voters=null;raw.runChoice=null;
+ raw.names=['Gone','Blair','Casey','Drew'];raw.initialPlayers=4;raw.chipSupply=80;raw.moves=[];raw.phase='dealing';raw.voters=null;raw.runChoice=null;
  raw.seed.stacks=[0,20,20,40];raw.seed.button=0;raw.seed.sb=1;raw.seed.bb=2;
  const p=page(JSON.stringify(raw)),{ids}=p;
  ids.get('resume-game').onclick();

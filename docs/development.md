@@ -24,7 +24,8 @@ For phone testing on a trusted local network, use `--bind 0.0.0.0` and open the 
 | `web/scripts/equity.js` | Exact enumeration and sampled equity |
 | `web/scripts/equity-worker.js` | Background jobs for all equity displays |
 | `web/scripts/equity-bars.js` | Shared bar labels, rendering, update motion |
-| `web/scripts/simulation.js` | Shared card helpers and Simulation UI |
+| `web/scripts/presentation.js` | Shared cards, board labels, and clockwise seat layout |
+| `web/scripts/simulation.js` | Simulation UI |
 | `web/scripts/app.js` | Opening, setup, Pass & Play, and calculator UI |
 | `web/scripts/routes.js` | URLs, history traversal, guarded departure |
 | `web/scripts/preferences.js` | Validated device settings and shared motion preference |
@@ -66,3 +67,18 @@ Only `web/` is published. Tests, current guides, historical `.scratch` files, an
 `pocket-poker-preferences-v1` stores device notation, motion, speed, and new-game defaults separately from the existing multiplayer key. Invalid fields fall back to defaults. Failed writes retain in-memory choices with visible feedback. Current-game Peek and guidance still belong to the match save.
 
 Opening the native settings dialog calls Peek concealment only, not save/restore, so it does not convert the current turn to a handoff. Lifecycle interruption still uses normal conceal/recovery. The navigation guard dismisses an open settings panel before a guarded route change; no extra history entry is created. Navigation outside this document retains the existing browser limitation.
+
+
+## Laptop online play
+
+`npm start` runs `server/main.cjs` on port 8766. `server/server.cjs` owns rooms, permitted per-player snapshots, SQLite persistence, and Socket.IO commands. `server/public/online.js` renders those snapshots using shared styles and presentation/motion helpers; it never receives a full hidden deck or drives the local Match controller. `lan-home.js` is injected only by the laptop server to add Play online to Home.
+
+Room mutations include a room code to reject stale requests after deletion. A host deletion is persisted before closure is announced; the final explicit departure from an empty lobby uses the same path. Browser identity and unrelated local saves are retained. See [LAN play and recovery](lan-multiplayer.md) for the remaining phone acceptance checks.
+
+## Game formats and membership
+
+`Poker.configuration` validates game settings; `Poker.blinds` derives a capped tournament level. Each hand freezes `smallBlind`/`bigBlind`, including betting minimums. `nextHand` accepts the post-boundary stacks and selects Casual rotation or existing tournament dead-button movement. Simulation retains its original defaults.
+
+Local Match saves use schema 3: configuration, elapsed play time, original participant count, chip ledger, and pending membership changes. Restore replays the hand and validates withdrawals against settlement. Versions 1/2 migrate with original 20-chip stacks; the storage key is unchanged. The local UI checkpoints tournament elapsed time each second and pauses on interruption.
+
+Online room membership separates waiting entrants and the unseated host from current hand seat indices. The server validates chip conservation before writes and prevents duplicate chip approval. A one-second timer publishes lightweight timing updates; durable checkpoints occur at least every five seconds during play. Break and called-clock deadlines are server-owned, with client clock-offset correction for display. No remote paid service or new dependency was added.

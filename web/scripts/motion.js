@@ -78,7 +78,7 @@ const FX=(()=>{
  }
  // Keep programmatic table positioning available; block only user input during a deal.
  for(const type of ['wheel','touchmove','pointerdown','click','keydown'])document.addEventListener(type,e=>{
-  if(!dealingLocks.size||e.target.closest?.('dialog[open]'))return;
+  if(!dealingLocks.size||e.target.closest?.('dialog[open],#break-notice,#online-pause-deal'))return;
   if(type==='keydown'&&(e.metaKey||e.ctrlKey||e.altKey))return;
   e.preventDefault();e.stopImmediatePropagation();
  },{capture:true,passive:false});

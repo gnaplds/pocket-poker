@@ -7,3 +7,6 @@ node_modules/
 web/.layout-check.html
 
 __pycache__/
+
+# Local multiplayer saves and guest identities; never publish.
+server/data/

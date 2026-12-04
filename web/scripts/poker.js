@@ -1,23 +1,35 @@
 var Poker = (() => {
   const ranks='23456789TJQKA', suits='cdhs';
   const fullDeck=()=>[...ranks].flatMap(r=>[...suits].map(s=>r+s));
+  function configuration(value={},legacy=false){
+    const c={format:'casual',startingStack:100,levelMinutes:10,clockSeconds:60,...value};
+    if(!['casual','tournament'].includes(c.format)||![100,300,500,700,1000,...(legacy?[20]:[])].includes(c.startingStack)||![5,10,15].includes(c.levelMinutes)||![30,60,90].includes(c.clockSeconds))throw Error('Invalid game settings.');
+    return {format:c.format,startingStack:c.startingStack,levelMinutes:c.levelMinutes,clockSeconds:c.clockSeconds};
+  }
+  function blinds(config,elapsed,total){
+    if(!Number.isSafeInteger(elapsed)||elapsed<0||!Number.isSafeInteger(total)||total<1)throw Error('Invalid tournament clock.');
+    const level=config.format==='tournament'?Math.min(Math.floor(elapsed/(config.levelMinutes*60000)),Math.max(0,Math.ceil(Math.log2(total/2)))):0;
+    return {smallBlind:2**level,bigBlind:2**(level+1),level};
+  }
   function create(players,deck=fullDeck(),betting=false) {
     if(!Number.isInteger(players)||players<2||players>10) throw Error('Choose 2–10 players.');
     if(deck.length!==52 || new Set(deck).size!==52 || deck.some(c=>!fullDeck().includes(c))) throw Error('A deal needs 52 unique cards.');
     const options=typeof betting==='object'?betting:{},stacks=options.stacks||Array(players).fill(20),button=options.button??0;
     if(stacks.length!==players||stacks.some(v=>!Number.isSafeInteger(v)||v<0)||stacks.filter(v=>v>0).length<2||!Number.isInteger(button)||button<0||button>=players)throw Error('Invalid stacks or button.');
+    const smallBlind=options.smallBlind??1,bigBlind=options.bigBlind??2;
+    if(!Number.isSafeInteger(smallBlind)||smallBlind<1||!Number.isSafeInteger(bigBlind)||bigBlind!==smallBlind*2)throw Error('Invalid blinds.');
     const order=Array.from({length:players},(_,k)=>(button+1+k)%players).filter(i=>stacks[i]>0);
     const sb=options.sb??(order.length===2?button:order[0]),bb=options.bb??(order.length===2?order[0]:order[1]);
     if(![sb,bb].every(i=>Number.isInteger(i)&&i>=0&&i<players)||sb===bb||stacks[bb]===0)throw Error('Invalid blinds.');
-    const state={players,button,sb,bb,manualShowdown:options.manualShowdown===true,seated:stacks.map(v=>v>0),deck:[...deck],cursor:0,hands:Array.from({length:players},()=>[]),boards:[[]],burns:[],log:[],stage:'dealing',board:0,twice:false,shared:0,
+    const state={players,button,sb,bb,smallBlind,bigBlind,manualShowdown:options.manualShowdown===true,seated:stacks.map(v=>v>0),deck:[...deck],cursor:0,hands:Array.from({length:players},()=>[]),boards:[[]],burns:[],log:[],stage:'dealing',board:0,twice:false,shared:0,
       queue:Array.from({length:order.length*2},(_,i)=>({kind:'hole',player:order[i%order.length],end:i===order.length*2-1,stage:'preflop'}))};
     if(betting) {
-      state.betting={stacks:[...stacks],paid:Array(players).fill(0),total:Array(players).fill(0),returned:Array(players).fill(0),folded:stacks.map(v=>v===0),pending:[],actor:null,currentBet:2,lastRaise:2,pot:0,history:[],awards:Array(players).fill(0),settled:false,publicCards:false,actions:Array(players).fill(null)};
-      for(const [i,blind] of [[sb,1],[bb,2]]) {
+      state.betting={stacks:[...stacks],paid:Array(players).fill(0),total:Array(players).fill(0),returned:Array(players).fill(0),folded:stacks.map(v=>v===0),pending:[],actor:null,currentBet:bigBlind,lastRaise:bigBlind,pot:0,history:[],awards:Array(players).fill(0),settled:false,publicCards:false,actions:Array(players).fill(null)};
+      for(const [i,blind] of [[sb,smallBlind],[bb,bigBlind]]) {
         const amount=Math.min(blind,stacks[i]);
         state.betting.stacks[i]-=amount;state.betting.paid[i]=amount;state.betting.total[i]=amount;state.betting.pot+=amount;
         if(amount&&state.betting.stacks[i]===0)state.betting.actions[i]={kind:'all',text:'All-in '+amount};
-        if(amount)state.betting.history.push({player:i,stage:'preflop',board:0,text:(blind===1?'Small blind ':'Big blind ')+amount});
+        if(amount)state.betting.history.push({player:i,stage:'preflop',board:0,text:(i===sb?'Small blind ':'Big blind ')+amount});
       }
     }
     return state;
@@ -27,14 +39,16 @@ var Poker = (() => {
       9:['BTN','SB','BB','UTG','UTG+1','UTG+2','LJ','HJ','CO'],
       10:['BTN','SB','BB','UTG','UTG+1','UTG+2','UTG+3','LJ','HJ','CO']}[n];
   }
-  function nextHand(s,deck) {
-    // shortcut: fixed seats have no joins or rebuys; revisit blind movement before supporting either.
+  function nextHand(s,deck,options={}) {
+    // Tournament keeps dead-button movement; Casual derives all positions from participating seats.
     if(!s.betting?.settled)throw Error('Finish this hand first.');
-    const stacks=s.betting.stacks,alive=stacks.flatMap((v,i)=>v>0?[i]:[]);
+    const stacks=options.stacks||s.betting.stacks,alive=stacks.flatMap((v,i)=>v>0?[i]:[]);
     if(alive.length<2)throw Error('The game has a winner.');
-    const bb=Array.from({length:s.players},(_,k)=>(s.bb+1+k)%s.players).find(i=>stacks[i]>0);
-    const button=alive.length===2?alive.find(i=>i!==bb):s.sb,sb=alive.length===2?button:s.bb;
-    return create(s.players,deck,{stacks,button,sb,bb,manualShowdown:s.manualShowdown});
+    const bb=Array.from({length:stacks.length},(_,k)=>(s.bb+1+k)%stacks.length).find(i=>stacks[i]>0);
+    const previous=i=>{for(let k=1;k<=stacks.length;k++){const j=(i-k+stacks.length)%stacks.length;if(stacks[j]>0)return j;}};
+    const sb=alive.length===2?alive.find(i=>i!==bb):options.casual?previous(bb):s.bb;
+    const button=alive.length===2?sb:options.casual?previous(sb):s.sb;
+    return create(stacks.length,deck,{stacks,button,sb,bb,manualShowdown:s.manualShowdown,smallBlind:options.smallBlind??s.smallBlind??1,bigBlind:options.bigBlind??s.bigBlind??2});
   }
   function seatPositions(s) {
     const labels=s.seated.map(v=>v?'':'Out');
@@ -46,7 +60,7 @@ var Poker = (() => {
   function openRound(s) {
     const b=s.betting;
     b.actedAt=Array(s.players).fill(null);
-    if(s.stage!=='preflop'){b.paid.fill(0);b.currentBet=0;b.lastRaise=2;}
+    if(s.stage!=='preflop'){b.paid.fill(0);b.currentBet=0;b.lastRaise=s.bigBlind??2;}
     b.pending=b.stacks.map((chips,i)=>chips>0&&!b.folded[i]);
     if(b.pending.filter(Boolean).length<2){
       b.currentBet=Math.max(...b.paid.filter((_,i)=>!b.folded[i]));
@@ -250,5 +264,5 @@ var Poker = (() => {
     const max=Math.max(...ranked.map(h=>h.score));
     return {hands:ranked,winners:ranked.flatMap((h,i)=>h.score===max?[i]:[])};
   }
-  return {create,next,fullDeck,runBoards,runTwice,canRunTwice,rank,guide,results,positions,act,legal,nextHand,seatPositions,showdown,potResults};
+  return {configuration,blinds,create,next,fullDeck,runBoards,runTwice,canRunTwice,rank,guide,results,positions,act,legal,nextHand,seatPositions,showdown,potResults};
 })();

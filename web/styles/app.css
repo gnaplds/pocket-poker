@@ -412,3 +412,8 @@ html[data-theme] .mp-board .board-toggle:focus-visible{outline:2px solid #fffcef
 .game-active.turn-focused #raise-selection{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;min-height:0;font-size:12px}
 .game-active.turn-focused #raise-selection strong{font-size:12px}
 .game-active.turn-focused .turn-details{margin:0 0 12px}
+.game-rules {display:grid;gap:10px;margin:12px 0 20px;padding:16px;border:1px solid var(--line,#aabbac);border-radius:12px}
+.game-rules p {margin:8px 0;font-size:.9rem;line-height:1.45}
+.game-rules input[type=range] {width:100%;margin:8px 0;min-height:32px}
+.game-rules legend {font-weight:700}
+#local-level,#online-level {color:inherit;font-size:.8rem;line-height:1.4;margin:0 0 8px;opacity:.9}

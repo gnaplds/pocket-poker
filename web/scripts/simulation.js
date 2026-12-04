@@ -1,16 +1,4 @@
 const $=id=>document.getElementById(id);
-const suitSymbols={c:'♣',d:'♦',h:'♥',s:'♠'};
-const suitNames={c:'clubs',d:'diamonds',h:'hearts',s:'spades'};
-const rankNames={get T(){return Preferences.get().tens;},J:'J',Q:'Q',K:'K',A:'A'};
-const cardName=c=>(c[0]==='T'?'ten':rankNames[c[0]]||c[0])+' of '+suitNames[c[1]];
-const cardText=c=>(rankNames[c[0]]||c[0])+suitSymbols[c[1]];
-function card(c,extra='',id='') {
-  return `<span ${id?`id="${id}"`:''} class="card ${c&&'dh'.includes(c[1])?'red':''} ${c?'':'empty'} ${extra}" ${c?`aria-label="${cardName(c)}"`:'aria-label="Empty card slot"'}>${c?`<span>${rankNames[c[0]]||c[0]}</span><span class="suit">${suitSymbols[c[1]]}</span>`:'·'}</span>`;
-}
-function communityMeta(boards,shared,stage,hand=null,betting=true){
-  const label={dealing:'Hole cards',preflop:'Preflop',flop:'Flop',turn:'Turn',river:'River',showdown:'Showdown',complete:'Hand complete'}[stage]||stage;
-  return `<span class="board-meta">${hand===null?`${betting?'Blinds 1/2':'Independent deal'}${boards.length>1?' · '+boards.length+' runs':''}`:`Hand ${hand} · Blinds 1/2${boards.length>1?' · '+boards.length+' runs':''}`} ${shared?' · '+shared+' shared':''}<span class="board-stage">${safe(label)}</span></span>`;
-}
 function shuffled() {
   const d=Poker.fullDeck();
   for(let i=d.length-1;i>0;i--) {const j=randomBelow(i+1);[d[i],d[j]]=[d[j],d[i]];}
@@ -24,7 +12,7 @@ const examples={
 };
 const names=Array.from({length:10},(_,i)=>'Player '+(i+1));
 const name=i=>names[i]||('Player '+(i+1));
-const safe=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
 let state=Poker.create(4,shuffled(),true),playing=false,busy=false,guideBusy=false,playbackId=0;
 let notice='20 chips each; 1/2 blinds posted. Player 1 has the button. Deal the hole cards, then control the highlighted player.';
 let guideKey='normal',guideStep=0,simPending=null,simPendingCancel=null,simPaused=false,simCelebrated=false,simPrepared=false;
@@ -296,18 +284,5 @@ $('player-count').onchange=()=>{const count=Number($('player-count').value);$('p
 document.querySelectorAll('[data-guide]').forEach(b=>b.onclick=()=>{guideKey=b.dataset.guide;guideStep=0;document.querySelectorAll('[data-guide]').forEach(t=>t.setAttribute('aria-selected',String(t===b)));renderGuide();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelSimConfirm();if(document.hidden&&playing){playing=false;playbackId++;notice='Playback paused while the page was hidden.';controls();}});
 window.addEventListener('blur',()=>{if(busy||playing){simPaused=true;playing=false;playbackId++;controls();}});
-function seatStyle(i,n){
-  if(n===2)return `grid-column:${i===0?1:3};grid-row:1`;
-  if(n>6){
-    const rows=Math.ceil((n-2)/2);
-    const topSeat=rows+1;
-    let column=2, row=1;
-    if(i===0) row=rows;
-    else if(i<topSeat){column=1;row=rows+1-i;}
-    else if(i>topSeat){column=3;row=i-topSeat;}
-    return `grid-column:${column};grid-row:${row}`;
-  }
-  const angle=(90+i*360/n)*Math.PI/180;
-  return `grid-column:${Math.cos(angle)<-.1?1:Math.cos(angle)>.1?3:2};grid-row:${Math.sin(angle)<-.1?1:Math.sin(angle)>.1?3:2}`;
-}
+
 render();

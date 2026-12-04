@@ -3,7 +3,7 @@
 ## Pass & Play
 
 1. Choose **Play together**, or **New game** if a save exists. Enter 2–10 names in clockwise seat order, starting at the bottom.
-2. Choose hold-to-peek or tap-to-reveal, and whether everyone gets hand guidance. Each player starts with 20 chips; blinds stay at 1/2.
+2. Choose hold-to-peek or tap-to-reveal, and whether everyone gets hand guidance. Choose 100, 300, 500, 700, or 1000 starting chips (default 100). Casual keeps 1/2 blinds; Tournament starts at 1/2 and doubles every 5, 10, or 15 minutes (default 10). New blind levels apply only to the next hand. These controls are in the local branch pending publication.
 3. Start, then pass the phone to the named player. Tap **I'm ready** before viewing cards. Only that player's private cards are available.
 4. Check, Fold, Call, Bet/Raise, and All-in require confirmation. The Min–Max slider moves one chip at a time; its maximum uses the remaining stack.
 5. After betting closes, wait until everyone is ready, then deal the next street. Cards move one at a time; taps and scrolling are locked during dealing.
@@ -93,3 +93,13 @@ In Pass & Play, players eliminated in a previous hand no longer occupy visible t
 Community-board verdicts show winners and right-aligned chip amounts beneath each board. Pot labels appear when side pots need distinguishing; unfinished runouts keep a payment-pending note. Equity labels sit directly above their bars without a reserved blank line.
 
 In Pass & Play, tap a community board’s A/B/C label to hide or show its cards and verdict. Each board starts expanded for a new hand; the receiving board reopens before dealing. Bar labels show only percentages (and A/B/C for multiple boards); screen readers still identify them as hand equity.
+
+## Casual additions and tournament breaks
+
+In Casual, Settings offers Add Chips, Add Player, and Remove Player. Each addition is one original starting stack and applies between hands; a player with zero chips can return. Newcomers take an open seat while everyone else's clockwise order stays intact. Casual rotates the big blind to the next participating player; newcomers pay their assigned ordinary blind without an extra entry charge.
+
+Removing a player queues their departure until settlement. Their next turn folds unless already all-in, which keeps its chance to win. Remaining chips leave with the player and appear in Table activity. Fewer than two funded players means waiting for additions or newcomers, not an overall Casual winner.
+
+Tournament has a fixed group and chip supply. Settings → Pause Game freezes dealing and tournament time; Resume returns a private turn through the concealed handoff. Hiding or leaving the local app pauses a Tournament too. Ordinary ready-to-deal pauses count toward a level. Local play does not use Call Clock or online break notifications.
+
+Older unfinished saves keep their chips and original 20-chip amount while becoming Casual; approved additions are therefore 20 chips. Completed saves stay completed. New games use the new starting-stack choices. Tournament rematches retain configuration and restart the level schedule.

@@ -1,0 +1,49 @@
+/* Online uses the shared Pass & Play design; these rules cover room-only controls. */
+.online-app{padding-bottom:60px}.online-app.game-active{padding-bottom:0}
+.online-app #content{min-height:0}.online-app.game-active #content{display:contents}
+.online-feedback{position:fixed;bottom:0;left:0;right:0;z-index:50;background:var(--surface,var(--paper));border-top:1px solid var(--line);padding:4px 16px;font-size:12px;color:var(--muted)}
+.online-feedback p:empty{display:none}.online-feedback p{margin:2px 0;color:var(--red)}
+.online-app.game-active{height:calc(100dvh - 28px)}
+.online-app .room-status{font-size:12px;color:var(--muted);margin:0 0 12px}
+.online-app .lobby-player{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:14px 0}
+.lobby-player strong{overflow-wrap:anywhere}.lobby-player small{display:block;color:var(--muted)}
+.online-app .lobby-actions{display:flex;gap:8px;margin:20px 0}.lobby-actions button{flex:1}
+.online-app .entry-form label{display:block;margin:16px 0 6px}.online-app .entry-form input{display:block;width:100%;min-height:48px;border:1px solid var(--line);border-radius:9px;padding:10px;background:var(--surface);color:var(--ink)}
+.online-app .entry-form>button{margin:8px 0;width:100%}
+.online-app .room-invite{margin:16px 0;overflow-wrap:anywhere}
+.online-app .own-hand{padding:16px 0}.online-app .own-hand h2{font-size:18px}.online-app .own-hand .private-strip{max-width:440px}
+.online-app .turn-box .timer{margin:0 0 10px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.online-app .shared-actions{padding:14px 0}.online-app .shared-actions>button{width:100%}
+.online-app .shared-actions h2{font-size:20px}.online-app .mp-oval{margin-top:12px}
+.online-app .seat-turn{min-height:0}.online-app .seat-turn:empty{display:none}
+.online-app .mp-seat .seat-note{overflow-wrap:anywhere}
+.online-app .online-history{margin:24px 0}.online-app .online-history h3{text-transform:capitalize;font-size:14px;margin:18px 0 6px}.online-app .online-history p{font-size:13px;margin:6px 0}
+.online-app .equity-controls{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.online-app .equity-controls button{font-size:13px}
+.online-app .equity-status{font-size:12px;color:var(--muted)}
+.online-app .board-cards{min-width:0}.online-app .mp-board .board-line{gap:8px}
+#settings-panel .room-danger{border-top:1px solid var(--line);padding-top:20px;margin-top:20px}
+#settings-panel .room-danger button{width:100%}#settings-panel .room-controls{display:grid;gap:8px;margin-top:16px}
+#settings-panel .room-code{font-size:22px;font-weight:700;letter-spacing:.08em}
+#settings-panel .invite-link{display:block;overflow-wrap:anywhere;color:var(--ink);margin:8px 0}
+.online-app .result-heading h2{font-size:20px}.online-app .result-heading button{flex-shrink:0}
+.online-app .game-scroll{scrollbar-gutter:auto}
+.online-app .private-heading h2{font-size:22px}
+.online-app .turn-box .turn-amount{margin-bottom:12px}
+.online-app .hand-guidance{margin:12px 0}
+.online-app .vote-hands .mini-holes{height:auto}
+@media(max-width:360px){.online-app .mp-board .card{width:38px;height:54px;font-size:26px}.online-app .mp-board .card .suit{font-size:26px}.online-app .board-cards{gap:4px}.online-app .mp-board .board-toggle{width:32px}.online-app .private-heading{flex-wrap:wrap}}
+#settings-panel .room-danger .danger{background:var(--fold-fill,#a52e3c);border-color:var(--fold-fill,#a52e3c);color:white}
+.online-app .best-cards{flex-wrap:wrap;margin:8px 0 16px}.online-app .best-cards .defining{outline:2px solid #ad852f;outline-offset:1px}
+.online-app .hand-summary .hole-cards .card{width:44px;height:60px;font-size:26px}.online-app .hand-summary .hole-cards .suit{font-size:26px}
+.online-app .pot-strip>strong{white-space:nowrap}
+.online-app .mp-board .board-cards{flex:1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));max-width:282px;gap:5px}
+.online-app .mp-board .board-cards .card{width:100%;min-width:0;max-width:49px}
+@media(max-width:360px){.online-app .mp-board .board-cards{gap:4px}}
+.room-administration {display:grid;gap:10px;margin-block:16px}
+.break-notice {position:fixed;z-index:10000;bottom:max(16px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(92vw,400px);padding:16px;background:var(--surface,#f8f6ef);color:var(--ink,#193b30);border:2px solid var(--line,#76887b);border-radius:16px;box-shadow:0 8px 32px #0004}
+.break-notice[hidden] {display:none}
+.break-notice p {margin:6px 0}
+.break-notice button {margin-right:8px}
+#online-pause-deal {position:fixed;right:16px;bottom:max(16px,env(safe-area-inset-bottom));z-index:9998}
+#online-pause-deal[hidden] {display:none}
+html[data-theme="dark"] .break-notice {background:#202923;color:var(--ink)}

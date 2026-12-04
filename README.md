@@ -1,6 +1,6 @@
 # Pocket Poker
 
-Texas Hold’em for **2–10 friends sharing one phone**, with open-card Simulation and an Equity calculator for study. Play with small chip stacks, pass the phone for private turns, and keep playing across hands. No accounts, backend, or online multiplayer.
+Texas Hold’em for **2–10 friends sharing one phone**, with open-card Simulation and an Equity calculator for study. Play with small chip stacks, pass the phone for private turns, and keep playing across hands. The published website needs no accounts or backend. This branch also includes a separate same-Wi-Fi multiplayer server for local testing.
 
 [Play Pocket Poker](https://pocket-poker.netlify.app/) · [Play guide](docs/play-guide.md) · [Development and deployment](docs/development.md)
 
@@ -10,7 +10,7 @@ Texas Hold’em for **2–10 friends sharing one phone**, with open-card Simulat
 
 Pass & Play, Simulation, and the Equity calculator each support 2–10 players.
 
-- **Pass & Play:** 20 chips per player, fixed 1/2 blinds, private Peek, betting confirmations, side pots, rotating positions, saved games, and 1–3 runout voting (the lowest choice wins). Results offer Next hand or a same-group Rematch.
+- **Pass & Play (local branch):** choose 100/300/500/700/1000 starting chips and Casual or Tournament. Casual keeps 1/2 blinds and allows chip additions and late entry between hands; Tournament doubles blinds at 5/10/15-minute levels. Both retain private Peek, betting confirmations, side pots, rotating positions, saved games, and 1–3 runout voting (the lowest choice wins). Results offer Next hand or a same-group Rematch.
 - **Simulation:** visible hole cards, independent 20-chip deals, manual betting for every seat, street pauses, replay of the same deck, and optional per-card Study Tools.
 - **Equity calculator:** enter two known cards for each player and one community board. Preflop uses 20,000 sampled boards; postflop enumerates every possible remaining board.
 
@@ -30,6 +30,10 @@ python tools/serve.py
 
 Open [localhost:8765](http://127.0.0.1:8765/). No package installation or build step is needed. Use the local server rather than opening `index.html` as a file: routes and workers need HTTP.
 
+## Same-Wi-Fi multiplayer (local branch)
+
+Run `npm ci` once with Node.js 26+, then `npm start`. Open the printed laptop address and choose **Play online**. The laptop serves the familiar Home, Pass & Play, and Study screens alongside online rooms on port 8766. Online uses the shared table design, private turn controls, room Settings, and confirmed host deletion. Hosts can play or deal only, approve Casual chip additions and newcomers, and pause shared play. Players can request breaks or call a host-configured 30/60/90-second clock after a 30-second thinking period. This is not part of the Netlify deployment. See [setup, supported features, recovery, and remaining device checks](docs/lan-multiplayer.md). Phone connectivity is still awaiting verification.
+
 ## Screens and URLs
 
 | URL | Screen |
@@ -41,8 +45,9 @@ Open [localhost:8765](http://127.0.0.1:8765/). No package installation or build 
 | `/simulation` | Open-card Simulation |
 | `/equity` | Manual Equity calculator |
 | `/hand-rankings` | Visible card examples with expandable explanations |
+| `/online` | Same-Wi-Fi rooms, available through `npm start` only |
 
-A URL opens a screen, not a shared game. Opening `/play` resumes a valid local save with private cards concealed; without one it opens setup. Study entries survive screen changes in the same visit but reset on reload. The former `/dealing-prototype.html` entry redirects to `/`.
+The offline routes open screens, not shared games. Online invitations include a room code and require the laptop server. Opening `/play` resumes a valid local save with private cards concealed; without one it opens setup. Study entries survive screen changes in the same visit but reset on reload. The former `/dealing-prototype.html` entry redirects to `/`.
 
 ## Settings
 
@@ -66,7 +71,7 @@ The website uses plain HTML, CSS, JavaScript, and a locally hosted Inter font. O
 node --test --test-isolation=none tests/*.test.cjs
 ```
 
-Use Node.js 26 or later. Tests cover poker rules, privacy, saves, workers, equity, motion boundaries, and navigation. Browser and real-phone checks remain separate; see [validation](docs/validation.md).
+Use Node.js 26 or later. The latest local run passed 183 tests covering poker rules, privacy, saves, workers, equity, motion boundaries, navigation, and real multiplayer requests. Browser and real-phone checks remain separate; see [validation](docs/validation.md).
 
 | Path | Purpose |
 | --- | --- |
@@ -75,6 +80,7 @@ Use Node.js 26 or later. Tests cover poker rules, privacy, saves, workers, equit
 | `web/styles/app.css` | Shared styles, preserving cascade order |
 | `web/fonts/` | Inter and its license |
 | `tests/` | Automated tests; not published to Netlify |
+| `server/` | Same-Wi-Fi HTTP/Socket.IO server and online screens |
 | `tools/serve.py` | Local server with clean-route support |
 | `docs/` | Current play, development, and validation guides |
 | `GLOSSARY.md` | Poker and game terms |

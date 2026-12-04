@@ -694,3 +694,76 @@ test('three runs split each side pot independently and assign remainder chips to
  for(const pot of s.betting.pots)for(const share of pot.shares)assert.equal(share.awards.reduce((n,a)=>n+a.amount,0),share.amount);
  assert.equal(s.betting.stacks.reduce((a,b)=>a+b),29);
 });
+
+test('configured blinds determine forced bets and minimum raises on every street',()=>{
+ let s=P.create(2,deck(),{stacks:[100,100],smallBlind:4,bigBlind:8});
+ assert.deepEqual(plain(s.betting.paid),[4,8]);
+ s=advance(s,4);assert.equal(P.legal(s).min,16);
+ s=P.act(s,'call');s=P.act(s,'check');s=advance(s,4);
+ assert.equal(P.legal(s).min,8);
+ assert.throws(()=>P.create(2,deck(),{smallBlind:0,bigBlind:8}));
+});
+
+test('a configured local tournament restores its stacks and changes blinds only next hand',()=>{
+ let s=M.start(['A','B'],deck(),0,'hold',true,{format:'tournament',startingStack:300,levelMinutes:5,clockSeconds:60});
+ assert.equal(M.view(s).seats[0].stack,299);
+ s=M.command(s,{type:'tick',milliseconds:600000});
+ assert.equal(M.view(s).bigBlind,2);
+ assert.equal(M.view(M.restore(M.save(s))).config.startingStack,300);
+ for(let i=0;i<4;i++)s=M.command(s,{type:'deal'});
+ s=M.command(s,{type:'continue'});s=M.command(s,{type:'ready'});s=M.command(s,{type:'bet',action:'fold'});
+ s=M.command(s,{type:'nextHand',deck:deck()});
+ assert.equal(M.view(s).bigBlind,8);
+ assert.equal(M.view(s).pot,12);
+});
+
+test('Casual additions and newcomers wait for the next hand and survive recovery once',()=>{
+ let s=M.start(['A','B'],deck(),0,'hold',true,{startingStack:100});
+ s=M.command(s,{type:'addChips',player:0});s=M.command(s,{type:'addPlayer',name:'C'});
+ assert.equal(M.view(s).seats[0].stack,99);assert.equal(M.view(s).seats.length,2);
+ s=M.restore(M.save(s));s=M.command(s,{type:'continue'});
+ for(let i=0;i<4;i++)s=M.command(s,{type:'deal'});
+ s=M.command(s,{type:'continue'});s=M.command(s,{type:'ready'});s=M.command(s,{type:'bet',action:'fold'});
+ s=M.command(s,{type:'nextHand',deck:deck()});
+ assert.deepEqual(plain(M.view(s).seats.map(p=>p.name)),['A','B','C']);
+ assert.equal(M.view(s).seats.reduce((sum,p)=>sum+p.stack,0)+M.view(s).pot,400);
+ assert.equal(M.view(M.restore(M.save(s))).pot,3);
+ assert.throws(()=>M.command(M.start(['A','B'],deck(),0,'hold',true,{format:'tournament'}),{type:'addChips',player:0}));
+});
+test('local pause preserves a concealed turn and freezes tournament time',()=>{
+ let s=M.start(['A','B'],deck(),0,'hold',true,{format:'tournament'});
+ for(let i=0;i<4;i++)s=M.command(s,{type:'deal'});
+ s=M.command(s,{type:'continue'});s=M.command(s,{type:'ready'});s=M.command(s,{type:'peek',show:true});
+ s=M.command(s,{type:'pause'});assert.equal(M.view(s).phase,'paused');assert.equal(M.view(s).peeking,false);
+ s=M.command(s,{type:'tick',milliseconds:5000});assert.equal(M.view(s).elapsed,0);
+ s=M.restore(M.save(s));assert.equal(M.view(s).phase,'paused');
+ s=M.command(s,{type:'resume'});assert.equal(M.view(s).phase,'handoff');
+});
+
+test('local Casual departure releases a place and records chips before another hand can start',()=>{
+ let s=M.start(['A','B'],deck(),0,'hold',true,{startingStack:100});
+ for(let i=0;i<4;i++)s=M.command(s,{type:'deal'});
+ s=M.command(s,{type:'continue'});s=M.command(s,{type:'ready'});
+ s=M.command(s,{type:'removePlayer',player:0});
+ assert.equal(M.view(s).phase,'result');assert.deepEqual(plain(M.view(s).vacant),[0]);assert.equal(M.view(s).seats[0].stack,0);
+ s=M.restore(M.save(s));assert.equal(M.view(s).seats[1].stack,101);
+ s=M.command(s,{type:'addPlayer',name:'C'});s=M.command(s,{type:'nextHand',deck:deck()});
+ assert.equal(M.view(s).seats.reduce((n,p)=>n+p.stack,0)+M.view(s).pot,201);
+ assert.deepEqual(plain(M.view(s).seats.map(p=>p.name)),['C','B']);
+});
+
+test('legacy unfinished saves migrate to Casual at twenty chips and reject inconsistent totals',()=>{
+ let s=M.start(['A','B'],deck(),0);const raw=JSON.parse(M.save(s));raw.version=2;delete raw.config;delete raw.elapsed;delete raw.chipSupply;
+ const restored=M.restore(JSON.stringify(raw));assert.equal(M.view(restored).config.format,'casual');assert.equal(M.view(restored).config.startingStack,20);
+ const corrupt=JSON.parse(M.save(restored));corrupt.chipSupply=100;assert.throws(()=>M.restore(JSON.stringify(corrupt)));
+});
+
+test('removing the acting local player during a break resolves their fold on resume',()=>{
+ let s=M.start(['A','B'],deck(),0,'hold',true,{startingStack:100});
+ for(let i=0;i<4;i++)s=M.command(s,{type:'deal'});
+ s=M.command(s,{type:'continue'});s=M.command(s,{type:'ready'});
+ const actor=M.view(s).actor;s=M.command(s,{type:'pause'});s=M.command(s,{type:'removePlayer',player:actor});
+ assert.equal(M.view(s).phase,'paused');s=M.command(s,{type:'resume'});
+ assert.equal(M.view(s).phase,'result');assert.ok(M.view(s).vacant.includes(actor));
+ assert.equal(M.view(M.restore(M.save(s))).phase,'result');
+});
