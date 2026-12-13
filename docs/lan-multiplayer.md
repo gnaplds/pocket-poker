@@ -80,3 +80,13 @@ Existing unfinished rooms migrate to Casual with their original 20-chip amount. 
 Local browser checks covered a 300-chip Tournament setup and pause, independent host/guest lobby entry, chip-addition confirmation, a ten-second break notification, grant/resume, and readable current stacks. Automated checks cover zero-chip re-entry after an all-in loss, next-hand membership changes, departed chip accounting, called-clock permissions, frozen timer behavior, and exactly-once additions across restart. Actual phone/Wi-Fi acceptance is still outstanding.
 
 Latest local validation: 183 automated tests passed on 2026-12-04. This includes leaving during a break, resuming without a departed actor, and concealing private cards when a shared pause begins. Final browser access was unavailable after those fixes, so their visual behavior still needs a repeat check.
+
+
+## Lobby and table interface
+Game setup and the lobby show visible format and duration choices, a compact lobby rules summary with Edit rules, a readiness count, and specific start blockers. Invitation arrivals prioritize Join room; Copy invitation copies the actual room URL or shows a manual-copy fallback.
+
+Hosts review join and chip requests in a separate Requests panel. Opening it conceals private cards; Close, Escape, and browser Back dismiss it without leaving the room. Approved additions are labelled for the next hand. Break requests appear inside the open Requests panel or above room administration near betting history. Only the community board stays sticky. During a private turn use View table; during scroll-locked dealing a request may expire before the host reaches it. Ordinary management stays separate from betting. Grant break and Cancel align right. Actionable requests expire after ten seconds; outcome messages also expire after ten seconds without extending on refresh. Hole cards move face down and remain hidden at the recipient seat until the final hole-card flight finishes.
+
+The acting seat has a clockwise dashed outline in Online, Pass & Play, and Simulation. Reduced motion keeps the outline still.
+
+The latest local run passed 190 automated tests. Browser checks covered admission, chip approvals, readiness, request feedback, and the acting outline in Simulation. Exact target viewport sizes, a complete dealer-only visual play-through, and physical-phone acceptance still need checking.

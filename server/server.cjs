@@ -56,7 +56,8 @@ async function createServer({port=8766,host='127.0.0.1',dbPath=':memory:',cardDe
   function updateTime(){
     const stamp=now(),delta=Math.max(0,stamp-clockStamp);clockStamp=stamp;
     if(room?.game&&room.config.format==='tournament'&&!['paused','save-error'].includes(room.phase)&&!(room.game.betting.settled&&room.game.betting.stacks.filter(n=>n>0).length===1))room.elapsed=(room.elapsed||0)+delta;
-    if(room?.breakNotice&&stamp>=room.breakNotice.expiresAt){room.breakFeedback={players:room.breakNotice.players,text:'Break request expired.'};room.breakNotice=null;}
+    if(room?.breakFeedback&&stamp>=(room.breakFeedback.expiresAt||0))room.breakFeedback=null;
+    if(room?.breakNotice&&stamp>=room.breakNotice.expiresAt){room.breakFeedback={players:room.breakNotice.players,text:'Break request expired. Play continues.',expiresAt:stamp+10000};room.breakNotice=null;}
   }
   const clockTimer=setInterval(()=>{
     if(!room?.game||closing)return;const before=structuredClone(room);
@@ -243,7 +244,7 @@ async function createServer({port=8766,host='127.0.0.1',dbPath=':memory:',cardDe
           room.breakLast[g]=now();room.breakNotice??={players:[],expiresAt:now()+10000};room.breakNotice.players.push(g);room.breakFeedback=null;
         }else if(c.type==='break-decision'){
           if(room.host!==g||!room.breakNotice||now()>=room.breakNotice.expiresAt||typeof c.approve!=='boolean')throw Error('No break request awaits your decision.');
-          room.breakFeedback={players:room.breakNotice.players,text:c.approve?'Break granted.':'Break declined.'};room.breakNotice=null;
+          room.breakFeedback={players:room.breakNotice.players,text:c.approve?'Break granted.':'Break declined.',expiresAt:now()+10000};room.breakNotice=null;
           if(c.approve)requestPause();
         }else if(c.type==='break'){
           if(!room.game||room.host!==g||['paused','save-error'].includes(room.phase))throw Error('Only the host can pause play.');

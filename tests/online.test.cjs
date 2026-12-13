@@ -521,3 +521,10 @@ test('a player leaving during a break folds on resume before asking anyone to ac
  const resumed=await other.request({type:'resume'});assert.equal(resumed.ok,true);assert.equal(resumed.view.phase,'result');
  assert.equal(resumed.view.players.filter(p=>!p.vacant).length,1);assert.equal(resumed.view.ledger.filter(e=>e.kind==='Left').length,1);
 });
+
+test('break outcome feedback expires ten seconds after the host decision',async t=>{
+ let now=100000;const {h,g}=await lobby(t,{now:()=>now});await start(h,g);
+ await g.request({type:'request-break'});const reply=await h.request({type:'break-decision',approve:false});
+ assert.equal(reply.view.breakFeedback.expiresAt,110000);
+ now=110001;assert.equal((await g.request({type:'sync'})).view.breakFeedback,null);
+});

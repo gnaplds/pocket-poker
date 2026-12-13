@@ -43,7 +43,27 @@
 .break-notice {position:fixed;z-index:10000;bottom:max(16px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(92vw,400px);padding:16px;background:var(--surface,#f8f6ef);color:var(--ink,#193b30);border:2px solid var(--line,#76887b);border-radius:16px;box-shadow:0 8px 32px #0004}
 .break-notice[hidden] {display:none}
 .break-notice p {margin:6px 0}
-.break-notice button {margin-right:8px}
-#online-pause-deal {position:fixed;right:16px;bottom:max(16px,env(safe-area-inset-bottom));z-index:9998}
-#online-pause-deal[hidden] {display:none}
 html[data-theme="dark"] .break-notice {background:#202923;color:var(--ink)}
+/* Room management shares the table's type and surface tokens. */
+.room-invite{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.readiness-count{font-weight:600;font-variant-numeric:tabular-nums;margin:20px 0 8px}
+.rules-summary{margin-block:24px}.rules-summary h3{margin:0 0 8px}.rules-summary p{margin:0 0 12px;line-height:1.5}
+.rules-notice,.queued-status{border-inline-start:3px solid var(--line);padding:8px 12px;line-height:1.5}
+.room-administration{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0}
+.room-administration>p,.room-administration>details{flex-basis:100%;margin:4px 0;line-height:1.5}
+.room-administration>button{flex:1 1 auto;min-height:44px;font-size:14px;padding:10px 16px}
+.room-administration .timer:empty{display:none}
+#requests-panel{width:min(100%,520px);height:100dvh;max-height:100dvh;margin:0 0 0 auto;border:0;border-radius:0;background:var(--surface);color:var(--ink);padding:0 20px 24px;overflow-y:auto;overscroll-behavior:contain}
+#requests-panel::backdrop{background:rgb(0 0 0 / .4)}
+#requests-panel .settings-heading{position:sticky;top:0;background:var(--surface);z-index:2;padding:16px 0;border-bottom:1px solid var(--line)}
+.request-group{margin-top:28px}.request-group h3{margin:0 0 8px}.request-group p{line-height:1.5;font-weight:400}
+.request-card{padding:16px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.request-card p{margin:4px 0 12px}.request-actions{display:flex;flex-wrap:wrap;gap:12px}.request-actions button{min-height:44px;flex:1;padding:10px 20px}
+.break-notice{position:static;transform:none;width:auto;margin:8px 0 16px;padding:16px;border:1px solid var(--line);border-radius:12px;box-shadow:none}
+.break-notice button{min-height:44px}.break-notice #break-request-time{font-variant-numeric:tabular-nums}
+.online-app .lobby-player{flex-wrap:wrap}.online-app .lobby-player>div{flex:1;min-width:140px}
+
+.online-app .game-top,.online-app .room-administration,#online-urgent{position:static}
+.break-notice .action-row{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:10px;margin-top:22px}
+.break-notice .action-row button{flex:0 1 auto;min-height:46px;margin:0}
+.break-notice h2{font-size:20px;line-height:1.2;margin:0 0 8px}

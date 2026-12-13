@@ -30,15 +30,18 @@ function seatStyle(i,n){
 
 function gameRulesHTML(c,prefix,online=false){
   const amounts=[100,300,500,700,1000];
-  return `<fieldset class="game-rules"><legend>Game rules</legend><label for="${prefix}-format">Game format</label><select id="${prefix}-format"><option value="casual" ${c.format==='casual'?'selected':''}>Casual</option><option value="tournament" ${c.format==='tournament'?'selected':''}>Tournament</option></select><label for="${prefix}-stack">Starting chips · <output id="${prefix}-stack-value">${c.startingStack}</output></label><input id="${prefix}-stack" type="range" min="0" max="4" step="1" value="${Math.max(0,amounts.indexOf(c.startingStack))}" aria-valuetext="${c.startingStack} chips"><div class="range-labels">${amounts.map(n=>`<span>${n}</span>`).join('')}</div><div id="${prefix}-levels" ${c.format==='tournament'?'':'hidden'}><label for="${prefix}-minutes">Minutes per blind level</label><select id="${prefix}-minutes">${[5,10,15].map(n=>`<option value="${n}" ${c.levelMinutes===n?'selected':''}>${n} minutes</option>`).join('')}</select><p>Blinds: 1/2 → 2/4 → 4/8 → 8/16 → …<br>Increases apply next hand. Game duration varies.</p></div><p id="${prefix}-casual" ${c.format==='casual'?'':'hidden'}>Blinds stay at 1/2. No fixed finish. Players may join and add chips between hands.</p>${online?`<label for="${prefix}-clock">Called-clock countdown</label><select id="${prefix}-clock">${[30,60,90].map(n=>`<option value="${n}" ${c.clockSeconds===n?'selected':''}>${n} seconds</option>`).join('')}</select><p>A player gets 30 seconds to think before someone can call clock.</p>`:''}</fieldset>`;
+  const choices=(key,title,value,items)=>`<fieldset id="${prefix}-${key}" class="setting-choices"><legend>${title}</legend><div class="choice-row">${items.map(([v,label])=>`<label><input type="radio" name="${prefix}-${key}" value="${v}" ${String(value)===String(v)?'checked':''}><span>${label}</span></label>`).join('')}</div></fieldset>`;
+  return `<section class="game-rules">${choices('format','Game format',c.format,[['casual','Casual'],['tournament','Tournament']])}<p>Casual: join and add chips between hands. Tournament: fixed players and rising blinds.</p><label for="${prefix}-stack">Starting chips · <output id="${prefix}-stack-value">${c.startingStack}</output></label><input id="${prefix}-stack" type="range" min="0" max="4" step="1" value="${Math.max(0,amounts.indexOf(c.startingStack))}" aria-valuetext="${c.startingStack} chips"><div class="range-labels">${amounts.map(n=>`<span>${n}</span>`).join('')}</div><div id="${prefix}-levels" ${c.format==='tournament'?'':'hidden'}>${choices('minutes','Minutes per blind level',c.levelMinutes,[5,10,15].map(n=>[n,n+' min']))}<p>Blinds: 1/2 → 2/4 → 4/8 → 8/16 → …<br>Increases apply next hand. Game duration varies.</p></div><p id="${prefix}-casual" ${c.format==='casual'?'':'hidden'}>Blinds stay at 1/2. No fixed finish.</p>${online?choices('clock','Called-clock countdown',c.clockSeconds,[30,60,90].map(n=>[n,n+' sec']))+'<p>A player gets 30 seconds to think before someone can call clock.</p>':''}</section>`;
 }
 function wireGameRules(prefix,c,changed,online=false){
   const get=id=>document.getElementById(prefix+'-'+id),amounts=[100,300,500,700,1000];
-  for(const key of ['format','stack','minutes',...(online?['clock']:[])])get(key).onchange=()=>{
-    const next={...c,format:get('format').value,startingStack:amounts[Number(get('stack').value)],levelMinutes:Number(get('minutes').value),...(online?{clockSeconds:Number(get('clock').value)}:{})};
+  const values={format:c.format,minutes:c.levelMinutes,clock:c.clockSeconds};
+  for(const key of ['format','stack','minutes',...(online?['clock']:[])])get(key).onchange=event=>{
+    if(key!=='stack')values[key]=event.target.value;
+    const next={...c,format:values.format,startingStack:amounts[Number(get('stack').value)],levelMinutes:Number(values.minutes),...(online?{clockSeconds:Number(values.clock)}:{})};
     get('stack-value').textContent=next.startingStack;get('stack').setAttribute('aria-valuetext',next.startingStack+' chips');get('levels').hidden=next.format!=='tournament';get('casual').hidden=next.format!=='casual';changed(next);
   };
-  get('stack').oninput=()=>{get('stack-value').textContent=amounts[Number(get('stack').value)];};
+  get('stack').oninput=()=>{const value=amounts[Number(get('stack').value)];get('stack-value').textContent=value;get('stack').setAttribute('aria-valuetext',value+' chips');};
 }
 function tournamentTime(config,elapsed,total,currentBigBlind){
   if(config?.format!=='tournament')return 'Casual · No fixed finish';
@@ -47,4 +50,8 @@ function tournamentTime(config,elapsed,total,currentBigBlind){
   if(level===cap)return 'Final blind level';
   const seconds=Math.ceil((duration-elapsed%duration)/1000);
   return `Next ${big}/${big*2} · ${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`;
+}
+
+function actingSeatOutline(){
+  return '<svg class="acting-outline" aria-hidden="true" focusable="false"><rect x="3" y="3" width="calc(100% - 6px)" height="calc(100% - 6px)" rx="14"/></svg>';
 }

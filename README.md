@@ -30,9 +30,9 @@ python tools/serve.py
 
 Open [localhost:8765](http://127.0.0.1:8765/). No package installation or build step is needed. Use the local server rather than opening `index.html` as a file: routes and workers need HTTP.
 
-## Same-Wi-Fi multiplayer (local branch)
+## Same-Wi-Fi multiplayer
 
-Run `npm ci` once with Node.js 26+, then `npm start`. Open the printed laptop address and choose **Play online**. The laptop serves the familiar Home, Pass & Play, and Study screens alongside online rooms on port 8766. Online uses the shared table design, private turn controls, room Settings, and confirmed host deletion. Hosts can play or deal only, approve Casual chip additions and newcomers, and pause shared play. Players can request breaks or call a host-configured 30/60/90-second clock after a 30-second thinking period. This is not part of the Netlify deployment. See [setup, supported features, recovery, and remaining device checks](docs/lan-multiplayer.md). Phone connectivity is still awaiting verification.
+Run `npm ci` once with Node.js 26+, then `npm start`. Open the printed laptop address and choose **Play online**. The laptop serves the familiar Home, Pass & Play, and Study screens alongside online rooms on port 8766. Online uses the shared table design, private turn controls, room Settings, and confirmed host deletion. Copy the room invitation from the lobby, where the host can see who is ready to start. Hosts can play or deal only, manage join and Casual chip requests in the Requests panel, and pause shared play. Players can request breaks or call a host-configured 30/60/90-second clock after a 30-second thinking period. This is not part of the Netlify deployment. See [setup, supported features, recovery, and remaining device checks](docs/lan-multiplayer.md). Phone connectivity is still awaiting verification.
 
 ## Screens and URLs
 
@@ -71,7 +71,7 @@ The website uses plain HTML, CSS, JavaScript, and a locally hosted Inter font. O
 node --test --test-isolation=none tests/*.test.cjs
 ```
 
-Use Node.js 26 or later. The latest local run passed 183 tests covering poker rules, privacy, saves, workers, equity, motion boundaries, navigation, and real multiplayer requests. Browser and real-phone checks remain separate; see [validation](docs/validation.md).
+Use Node.js 26 or later. The latest local run passed 190 tests covering poker rules, privacy, saves, workers, equity, motion boundaries, navigation, and real multiplayer requests. Browser and real-phone checks remain separate; see [validation](docs/validation.md).
 
 | Path | Purpose |
 | --- | --- |
