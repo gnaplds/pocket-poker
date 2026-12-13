@@ -1,5 +1,19 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pocket Poker</title><script id="poker-preferences" src="/scripts/preferences.js"></script><link rel="stylesheet" href="/styles/app.css?v=20261127-turn-details"><link rel="icon" type="image/svg+xml" href="/favicon.svg"></head><body><script id="poker-motion" src="/scripts/motion.js?v=20261121-seats"></script>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pocket Poker</title>
+<meta name="description" content="Play Texas Hold’em together on one phone.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Pocket Poker">
+<meta property="og:description" content="Play Texas Hold’em together on one phone.">
+<meta property="og:url" content="https://pocket-poker.netlify.app/">
+<meta property="og:image" content="https://pocket-poker.netlify.app/brand/share.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Pocket Poker beside a thumb lifting a heart-marked phone out of a stitched green pocket.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
+<link rel="manifest" href="/brand/site.webmanifest">
+<script id="poker-preferences" src="/scripts/preferences.js"></script><link rel="stylesheet" href="/styles/app.css?v=inter"><link rel="icon" type="image/svg+xml" href="/favicon.svg?v=heart"></head><body><script id="poker-motion" src="/scripts/motion.js?v=20261121-seats"></script>
 
 <dialog class="confirmation-dialog" id="replace-game" aria-labelledby="replace-title"><h2 id="replace-title">Replace the saved game?</h2><p>Replace the saved game and its chip stacks with this new game. The old game cannot be restored.</p><div class="action-row"><button id="replace-confirm" class="danger">Start new game</button><button id="replace-cancel" autofocus>Keep saved game</button></div></dialog>
 <dialog class="confirmation-dialog" id="home-confirm" aria-labelledby="home-title"><h2 id="home-title">Leave game?</h2><p>Your progress will be saved on this device. Choose Continue game on Home to return.</p><div class="action-row"><button id="home-save" class="primary">Save &amp; leave</button><button id="home-cancel" autofocus>Stay here</button></div></dialog>
@@ -14,8 +28,9 @@
 <dialog class="winner-dialog" id="sim-winner" aria-labelledby="sim-winner-title"><div class="winner-emblem" aria-hidden="true">♠</div><h2 id="sim-winner-title">Hand complete</h2><div id="sim-winner-summary"></div><button id="sim-winner-close" class="primary" autofocus>Review hand</button></dialog>
 <div class="wrap pocket-app" id="simulation" hidden>
 <div id="sim-scroll" class="sim-scroll" tabindex="0" aria-label="Simulation table and study details">
-<header class="game-top"><div><div id="simulation-home" class="brand-small brand-home">Pocket Poker</div><small>Simulation</small></div><div class="header-actions"><button id="simulation-menu">Back</button><button id="simulation-settings" aria-label="Settings" class="settings-gear">⚙</button></div></header>
-<p class="intro">Control every seat with visible cards. Explore street-by-street betting and Hand equity, then replay the same deal to compare your choices.</p>
+<header class="game-top"><div><div id="simulation-home" class="brand-small brand-home">Pocket Poker</div></div><div class="header-actions"><button id="simulation-menu" class="back-control">Back</button><button id="simulation-settings" aria-label="Settings" class="settings-gear">⚙</button></div></header>
+<h2>Simulation</h2>
+<p class="subtle">Control every seat with visible cards. Explore street-by-street betting and Hand equity, then replay the same deal to compare your choices.</p>
 <div class="setup"><label for="player-count">Players</label><select id="player-count"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select><button id="shuffle">New deal</button><label class="check"><input id="betting-mode" type="checkbox" checked>Demo betting</label></div>
 <details class="panel"><summary>Player names &amp; positions</summary><div id="name-editor" class="name-editor"></div><p class="minor">Seats stay clockwise. The button starts at Seat 1 for each independent deal.</p></details>
 <div id="sim-table-start"></div>
@@ -52,7 +67,8 @@
 
 
 <script id="poker-routes" src="/scripts/routes.js"></script>
-<script src="/scripts/app.js?v=20261127-turn-details"></script>
+<script src="/scripts/tutorial.js"></script>
+<script src="/scripts/app.js?v=pocket-type"></script>
 
 
 

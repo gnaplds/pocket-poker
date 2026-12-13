@@ -70,7 +70,7 @@ Choose Hand rankings from Study for ten examples, strongest first. Card examples
 
 ## Settings
 
-On Home, open the square gear beside **Study**. The gear is also available in setup and each mode. Toggle **Dark mode** for charcoal-and-green surfaces with cream cards. It defaults to off and saves per browser. Switching keeps your current inputs and place on the screen. Choose **10 / T**, **Motion: Follow device / Reduced**, and **Dealing speed: 0.5× / 1× / 2× / 4×**. Simulation Study Tools uses the same motion and speed choices. Reduced motion skips animation waits; readiness pauses stay.
+On Home, open the square gear beside **Study**. The gear is also available in setup and each mode. Toggle **Dark mode** for charcoal-and-green surfaces with cream cards. It defaults to off and saves per browser. Switching keeps your current inputs and place on the screen. Choose **10 / T**, **Motion: Follow device / Reduced**, and **Dealing speed: 0.5× / 1× / 2× / 4×**. **Suit colors** offers **Four colors** or **Red and black**. Both use the same cream card faces and suit ink in light and dark mode. Simulation Study Tools uses the same motion and speed choices. Reduced motion skips animation waits; readiness pauses stay.
 
 In Pass & Play, **This game** changes card viewing and guidance for everyone in that saved game. Elsewhere, **New-game defaults** prefills setup and leaves existing saved games unchanged. Rematches retain their game settings.
 

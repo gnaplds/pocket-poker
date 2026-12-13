@@ -2,13 +2,14 @@
   const app=$('pocket-app'),storageKey='pocket-table-prototype-v1';
   // shortcut: one active tab owns the local save; add conflict handling before supporting concurrent tabs.
   let screen='home',match=null,saved=null,saveError='',message='',pumpId=0,flight=null,setupCount=4,setupReveal=Preferences.get().reveal,setupGuidance=Preferences.get().guidance,celebratedHand=0,pendingBet=null,detailsOpen=false,rematchPending=false,viewingTable=false;
+  let tutorial=null,tutorialFrom=null,practiceAction=null;
   const setupNames=[...names];
   let setupRules=Poker.configuration(),lastTick=Date.now(),localActive=true;
   const collapsedBoards=new Set();
-  const back=(id='')=>`<span ${id?`id="${id}"`:''} class="card card-back" aria-label="Face-down card">◆</span>`;
-  const brand=()=>'<span class="pocket-logo header-logo" aria-hidden="true"><span>♥</span><span>♠</span></span><span>Pocket Poker</span>';
-  const gear=()=>'<button id="settings-open" aria-label="Settings" class="settings-gear">⚙</button>';
-  const header=()=>`<div class="game-top screen-head"><div id="screen-home" class="brand-small brand-home">${brand()}</div><div class="header-actions"><button data-nav="${['equity','rankings'].includes(screen)?'modes':'home'}">Back</button>${gear()}</div></div>`;
+  const back=(id='')=>`<span ${id?`id="${id}"`:''} class="card card-back" aria-label="Face-down card"></span>`;
+  const brand=pocketBrand;
+  const gear=()=>`<button id="settings-open" aria-label="Settings" class="settings-gear">${uiIcon('settings')}</button>`;
+  const header=()=>`<div class="game-top screen-head"><div id="screen-home" class="brand-small brand-home">${brand()}</div><div class="header-actions"><button data-nav="${['equity','rankings'].includes(screen)?'modes':'home'}" class="back-control">${uiIcon('back')}Back</button>${gear()}</div></div>`;
   try{saved=localStorage.getItem(storageKey);if(saved)Match.restore(saved);}catch(e){saveError='The saved game could not be loaded. It will not be replaced unless you start a new game.';}
   function rankingsHTML(){
     const hands=[["Royal flush", "As Ks Qs Js Ts", "Ace, king, queen, jack, and ten of one suit. This is the highest straight flush.", "All royal flushes are equal."], ["Straight flush", "9h 8h 7h 6h 5h", "Five consecutive cards of one suit.", "Compare the highest card. A five-high straight flush is the lowest."], ["Four of a kind", "Qc Qd Qh Qs Ac", "Four cards of the same rank, plus one kicker.", "Compare the four matching cards first, then the kicker."], ["Full house", "Kh Kd Kc 8s 8h", "Three cards of one rank and two of another.", "Compare the three matching cards first, then the pair."], ["Flush", "Ad Jd 9d 6d 2d", "Five cards of one suit, not all consecutive.", "Compare the highest card, then each lower card in order until one differs."], ["Straight", "8c 7d 6h 5s 4c", "Five consecutive cards, not all of one suit.", "Compare the highest card. A–2–3–4–5 is five-high; 10–J–Q–K–A is ace-high."], ["Three of a kind", "7c 7d 7s Ah Qc", "Three cards of the same rank and two kickers.", "Compare the three matching cards, then the higher kicker, then the lower kicker."], ["Two pair", "Jh Jc 4d 4s Ah", "Two cards of one rank, two of another, and one kicker.", "Compare the higher pair, then the lower pair, then the kicker."], ["One pair", "Tc Td As 8h 3c", "Two cards of the same rank and three kickers.", "Compare the pair, then the kickers from highest to lowest."], ["High card", "As Jd 9c 6h 3s", "No pair, straight, or flush. The highest card names the hand.", "Compare cards from highest to lowest until one differs."]];
@@ -45,12 +46,12 @@
   function settingsFields(){
     const prefs=Preferences.get(),inGame=screen==='game'&&match;
     const choices=(id,label,value,options)=>`<fieldset id="${id}" class="setting-choices"><legend>${label}</legend><div class="choice-row">${options.map(([v,text])=>`<label><input type="radio" name="${id}" value="${v}" ${value===v?'checked':''}><span>${text}</span></label>`).join('')}</div></fieldset>`;
-    $('settings-content').innerHTML=`<h3>On this device</h3><label class="theme-setting" for="setting-dark"><span>Dark mode</span><input id="setting-dark" type="checkbox" role="switch" ${prefs.dark?'checked':''}></label>`+choices('setting-tens','Show tens as',prefs.tens,[['10','10'],['T','T']])+`<label class="theme-setting" for="setting-positions"><span>Show seat positions</span><input id="setting-positions" type="checkbox" role="switch" ${prefs.positions?'checked':''}></label><label class="theme-setting" for="setting-motion"><span>Reduce motion</span><input id="setting-motion" type="checkbox" role="switch" ${prefs.motion==='reduced'?'checked':''}></label><p>Your device’s reduced-motion preference is always respected.</p><label for="setting-speed">Dealing speed · <output id="setting-speed-value">${prefs.speed}×</output></label><input id="setting-speed" type="range" min="0" max="3" step="1" value="${[.5,1,2,4].indexOf(prefs.speed)}" aria-valuetext="${prefs.speed}×"><div class="range-labels"><span>0.5×</span><span>1×</span><span>2×</span><span>4×</span></div>`+`<h3>${inGame?'This game':'New-game defaults'}</h3><p>${inGame?'These choices apply to everyone in this game.':'Used to prefill setup. Existing saved games stay unchanged.'}</p>`+choices('setting-reveal','View your cards',inGame?match.reveal:prefs.reveal,[['hold','Hold to peek'],['tap','Tap to reveal']])+`<label class="theme-setting" for="setting-guidance"><span>Hand guidance · everyone</span><input id="setting-guidance" type="checkbox" role="switch" ${(inGame?match.guidance:prefs.guidance)?'checked':''}></label>`;
+    $('settings-content').innerHTML=`<h3>On this device</h3><label class="theme-setting" for="setting-dark"><span>Dark mode</span><input id="setting-dark" type="checkbox" role="switch" ${prefs.dark?'checked':''}></label>`+choices('setting-tens','Show tens as',prefs.tens,[['10','10'],['T','T']])+choices('setting-suitColors','Suit colors',prefs.suitColors,[['four','Four colors'],['two','Red and black']])+`<label class="theme-setting" for="setting-quoteChips"><span>Quote chip amounts</span><input id="setting-quoteChips" type="checkbox" role="switch" ${prefs.quoteChips?'checked':''}></label><label class="theme-setting" for="setting-positions"><span>Show seat positions</span><input id="setting-positions" type="checkbox" role="switch" ${prefs.positions?'checked':''}></label><label class="theme-setting" for="setting-motion"><span>Reduce motion</span><input id="setting-motion" type="checkbox" role="switch" ${prefs.motion==='reduced'?'checked':''}></label><p>Your device’s reduced-motion preference is always respected.</p><label for="setting-speed">Dealing speed · <output id="setting-speed-value">${prefs.speed}×</output></label><input id="setting-speed" type="range" min="0" max="3" step="1" value="${[.5,1,2,4].indexOf(prefs.speed)}" aria-valuetext="${prefs.speed}×"><div class="range-labels"><span>0.5×</span><span>1×</span><span>2×</span><span>4×</span></div>`+`<h3>${inGame?'This game':'New-game defaults'}</h3><p>${inGame?'These choices apply to everyone in this game.':'Used to prefill setup. Existing saved games stay unchanged.'}</p>`+choices('setting-reveal','View your cards',inGame?match.reveal:prefs.reveal,[['hold','Hold to peek'],['tap','Tap to reveal']])+`<label class="theme-setting" for="setting-guidance"><span>Hand guidance · everyone</span><input id="setting-guidance" type="checkbox" role="switch" ${(inGame?match.guidance:prefs.guidance)?'checked':''}></label>`;
     if(inGame)gameAdministration();
     $('save-leave').hidden=!inGame;
     $('setting-dark').onchange=()=>Preferences.set('dark',$('setting-dark').checked);
-    for(const name of ['tens','positions','motion','speed','reveal','guidance'])$('setting-'+name).onchange=event=>{
-      const raw=event.target.value,value=name==='speed'?[.5,1,2,4][Number(raw)]:name==='motion'?(event.target.checked?'reduced':'device'):['guidance','positions'].includes(name)?event.target.checked:raw;
+    for(const name of ['tens','suitColors','positions','motion','speed','reveal','guidance','quoteChips'])$('setting-'+name).onchange=event=>{
+      const raw=event.target.value,value=name==='speed'?[.5,1,2,4][Number(raw)]:name==='motion'?(event.target.checked?'reduced':'device'):['guidance','positions','quoteChips'].includes(name)?event.target.checked:raw;
       if(name==='speed'){$('setting-speed-value').textContent=value+'×';$('setting-speed').setAttribute('aria-valuetext',value+'×');}
       if(inGame&&['reveal','guidance'].includes(name)){match[name]=value;persist();renderApp();}
       else Preferences.set(name,value);
@@ -79,7 +80,7 @@
     $('speed').value=String(prefs.speed);$('reduce').value=prefs.motion;
     if(name==='reveal')setupReveal=prefs.reveal;
     if(name==='guidance')setupGuidance=prefs.guidance;
-    if(name&&name!=='dark'){
+    if(name&&!['dark','suitColors'].includes(name)){
       FX.clear();
       const openRanks=[...app.querySelectorAll('.ranking-entry')].map(el=>el.open);
       if(screen==='simulation')render();else renderApp();
@@ -88,6 +89,9 @@
     settingsStatus();
   }
   function showScreen(next){
+    const leftTutorial=screen==='tutorial';
+    if(leftTutorial){tutorial.close();tutorial=null;cancelBet();}
+    if(next==='tutorial')tutorialFrom=['home','modes'].includes(screen)&&router?screen:null;
     if(screen==='equity'){stopEquity();$('equity-picker').close();$('equity-confirm').close();eqSlot=null;eqPending=null;}
     if(screen==='game'){conceal();stopPublicEquity();}
     if(screen==='simulation'){FX.clear();stopSimulationEquity();cancelSimConfirm();$('sim-winner').close();$('sim-celebration').innerHTML='';}
@@ -95,14 +99,23 @@
     message='';
     if(next==='game'&&!match){try{if(!saved)throw Error('No saved game');match=Match.restore(saved);celebratedHand=match.phase==='result'?match.hand:0;}catch(e){next='setup';message='No valid saved game is available. Set up a new game to play.';window.history.replaceState(window.history.state,'','/new-game');}}
     screen=next;$('simulation').hidden=next!=='simulation';$('simulation-dock').hidden=next!=='simulation';app.hidden=next==='simulation';
-    if(next!=='simulation')renderApp();else render();window.scrollTo(0,0);
+    if(next==='tutorial'){
+      app.className='pocket-app tutorial';
+      tutorial=Tutorial.open(app,{brand,back,turnHTML,wirePeek,confirmBet,
+        exit:()=>tutorialFrom?window.history.back():router.go('modes',true),
+        finish:next=>next==='modes'&&tutorialFrom==='modes'?window.history.back():router.go(next,true)});
+    }else{
+      if(next!=='simulation')renderApp();else render();
+      window.scrollTo(0,0);
+    }
+    if(leftTutorial&&next!=='tutorial')($('learn-poker')||app.querySelector('button'))?.focus({preventScroll:true});
   }
   function setupHTML(){
     return `${header()}<h2>Your table</h2><p class="subtle">Choose your players and game rules.</p><form id="match-setup" class="setup-form">${gameRulesHTML(setupRules,'local-rules')}<label for="mp-count">Players</label><select id="mp-count">${[2,3,4,5,6,7,8,9,10].map(n=>`<option ${n===setupCount?'selected':''}>${n}</option>`).join('')}</select><p class="subtle">Seat 1 is at the bottom. Enter names clockwise around the table.</p><div class="setup-names">${setupNames.slice(0,setupCount).map((n,i)=>`<label for="mp-name-${i}">Seat ${i+1}<input id="mp-name-${i}" name="player${i}" maxlength="20" required value="${safe(n)}" autocomplete="off"></label>`).join('')}</div><details class="setup-options"><summary>Card viewing &amp; hand guidance</summary><label for="mp-reveal">View your cards</label><select id="mp-reveal"><option value="hold" ${setupReveal==='hold'?'selected':''}>Hold to peek</option><option value="tap" ${setupReveal==='tap'?'selected':''}>Tap to reveal, then hide</option></select><label for="mp-guidance">Hand guidance · everyone</label><select id="mp-guidance"><option value="on" ${setupGuidance?'selected':''}>On — explain hands and draws</option><option value="off" ${setupGuidance?'':'selected'}>Off — cards only during Peek</option></select></details><p class="privacy-note">Pass the phone only when cards are hidden. The first dealer is chosen randomly. Seats stay fixed throughout the game.</p><button class="primary" type="submit">Start game</button></form>`;
   }
   function guidanceHTML(g,showDraws){
     const cardsHTML=cards=>`<div class="guide-cards">${cards.map(c=>`<div class="guide-card">${card(c.card,c.defining?'defining':'')}<small class="guide-source">${safe(c.source)}</small><small>${safe(c.role)}</small></div>`).join('')}</div>`;
-    let html=`<section class="hand-guidance" aria-label="Hand guidance"><h3>You have · ${safe(g.category)}</h3><p>${safe(g.description)}</p>${g.cards.length?'<small>Best five · outlined cards make the hand</small>'+cardsHTML(g.cards):''}${g.boardOnly?'<p>Your best hand is on the board; your hole cards do not improve it.</p>':''}`;
+    let html=`<section class="hand-guidance" aria-label="Hand guidance"><h3>You have · ${safe(g.category)}</h3><p>${safe(g.description)}</p>${g.cards.length?'<small>Best five</small>'+cardsHTML(g.cards):''}${g.boardOnly?'<p>Your best hand is on the board; your hole cards do not improve it.</p>':''}`;
     if(showDraws){
       html+='<h4>You could make</h4>';
       if(!g.draws.length)html+='<p>No one-card straight or flush draw.</p>';
@@ -124,17 +137,17 @@
   }
   function turnHTML(v){
     if(v.phase==='paused')return '<div class="handoff"><h2>Game paused</h2><p>Cards are concealed. Tournament time is stopped.</p><button class="primary" data-command="resume">Resume game</button></div>';
-    if(v.phase==='handoff')return `<div class="handoff"><div class="private-symbol" aria-hidden="true"><span>♣</span><span class="red-suit">♥</span><span class="privacy-mark">◇</span><span>♠</span><span class="red-suit">♦</span></div><h2>Pass to ${safe(v.seats[v.actor].name)}</h2><p class="subtle">${v.voting?'Choose 1, 2, or 3 runs.':'Only this player should use the phone.'}<br>${v.publicCards?'Hole cards are public. Hand guidance stays private.':'All hole cards are hidden.'}</p><button class="primary" data-command="ready">I'm ready</button></div>`;
+    if(v.phase==='handoff')return `<div class="handoff"><div class="private-symbol" aria-hidden="true">${[...'chsd'].map(s=>`<span data-suit="${s}">${suitMark(s)}</span>`).join('')}</div><h2>Pass to ${safe(v.seats[v.actor].name)}</h2><p class="subtle">${v.voting?'Choose 1, 2, or 3 runs.':'Only this player should use the phone.'}<br>${v.publicCards?'Hole cards are public. Hand guidance stays private.':'All hole cards are hidden.'}</p><button class="primary" data-command="ready">I'm ready</button></div>`;
     if(v.phase==='result')return resultsView(v);
     if(v.phase==='showdown')return '<div class="handoff"><h2>Ready for showdown</h2><p class="subtle">Betting and all boards are complete. Reveal the results and award the pots when everyone is ready.</p><button class="primary" data-command="showdown">Showdown</button></div>';
     if(v.phase==='dealing')return `<div class="handoff"><h2>${v.remaining===52?(FX.enhanced&&mpPrepared?'Dealing hole cards…':'Shuffling…'):'Dealing '+(v.stage==='dealing'?'hole cards':'the board')+'…'}</h2><p class="subtle">Watch each card land. ${v.publicCards?'Hole cards stay public; burns stay face down.':'Hole cards and burns stay face down.'}</p></div>`;
     if(v.phase==='public')return `<div class="handoff"><h2>${v.nextStreet?'Ready for the '+v.nextStreet+'?':v.stage==='dealing'?'Ready to deal':v.stage==='preflop'?'Hole cards dealt':'Take a look at the board'}</h2><p class="subtle">${v.nextStreet?(v.publicCards?'Betting is complete. Hole cards are public. Wait until everyone is ready.':'Betting is complete. Keep cards hidden and wait until everyone is ready.'):v.actor!==null?'Keep hole cards private, then pass to the next player.':'Continue when everyone is ready.'}</p><button class="primary" data-command="continue">${v.nextStreet?'Deal '+v.nextStreet:v.actor!==null?'Next turn':'Continue deal'}</button></div>`;
     const p=v.seats[v.actor],l=v.legal;
-    const guidance=v.guidance?`<div class="turn-details"><button id="details-toggle" class="details-toggle" aria-expanded="${detailsOpen}" aria-controls="private-guidance">${detailsOpen?'Close details':'Hand details'}</button><div id="private-guidance" ${detailsOpen?'':'hidden'}></div>${v.reveal==='hold'?'<p class="subtle">For longer reading, choose tap-to-reveal in Settings.</p>':''}</div>`:'';
+    const turnTools=`<div class="turn-details"><div class="turn-tools">${v.guidance?`<button id="details-toggle" class="details-toggle" aria-expanded="${detailsOpen}" aria-controls="private-guidance">${detailsOpen?'Close details':'Hand details'}</button>`:''}<button data-command="hide">Pause turn</button></div>${v.guidance?`<div id="private-guidance" ${detailsOpen?'':'hidden'}></div>${v.reveal==='hold'?'<p class="subtle">For longer reading, choose tap-to-reveal in Settings.</p>':''}`:''}</div>`;
     let html=`<div class="private-heading"><h2 id="turn-title" tabindex="-1">${safe(p.name)}${v.voting?' · Runout choice':' · Your turn'}</h2><button id="view-table">View table</button></div>${!v.voting?`<p class="turn-amount"><strong>${l.owed?l.call+(l.call===1?' chip to call':' chips to call'):'Nothing to call'}</strong><span>${p.stack} chips available${l.owed&&l.call===p.stack?' · Calling uses all your chips':''}</span></p>`:''}<div class="private-strip"><div id="private-cards" class="private-cards">${p.cards.map(c=>c?card(c):back()).join('')}</div><button id="peek-button" class="peek-control" aria-pressed="false" ${v.publicCards&&!v.guidance?'disabled':''}>${v.publicCards?(v.guidance?(v.reveal==='tap'?'Show guidance':'Hold for guidance'):'Cards are public'):(v.reveal==='tap'?'Reveal cards':'Hold to peek')}</button></div>`;
-    html+=guidance;
-    if(v.voting)return html+'<p class="subtle">Choose 1, 2, or 3 runs. The lowest choice wins; Run once ends the vote.</p><div class="action-row"><button data-vote="1">Run once</button><button class="primary" data-vote="2">Run twice</button><button data-vote="3">Run 3 times</button></div><section class="vote-hands" aria-label="Public hands">'+v.seats.filter(p=>p.publicCards&&!p.folded).map(p=>`<div><strong>${safe(p.name)}</strong><div class="hole-cards">${p.cards.map(c=>card(c)).join('')}</div></div>`).join('')+'</section><div class="turn-footer"><button data-command="hide">Pause turn</button></div>';
-    return html+`<div class="action-row betting-actions"><button data-bet="fold"><span>Fold</span><small>Leave this hand</small></button><button class="primary" data-bet="${l.owed?'call':'check'}"><span>${l.owed?'Call '+l.call:'Check'}</span><small>${l.owed?(l.call===p.stack?'Use your remaining chips':'Match the current bet'):'Stay without adding chips'}</small></button></div><div class="raise-slider" ${l.canRaise?'':'hidden'}><label class="visually-hidden" for="mp-amount">Bet size</label><input id="mp-amount" aria-describedby="raise-selection" type="range" min="${l.min}" max="${l.max}" step="1" value="${l.min}" ${l.canRaise&&l.min<l.max?'':'disabled'}><div class="range-labels" aria-hidden="true"><span>Min · ${l.min}</span><span>Max · ${l.max}</span></div><button id="raise-action" data-bet="raise" ${l.canRaise?'':'disabled'}>Raise</button><p id="raise-selection" class="subtle"></p></div><div class="turn-footer"><button data-command="hide">Pause turn</button></div>`;
+    html+=turnTools;
+    if(v.voting)return html+'<p class="subtle">Choose 1, 2, or 3 runs. The lowest choice wins; Run once ends the vote.</p><div class="action-row"><button data-vote="1">Run once</button><button class="primary" data-vote="2">Run twice</button><button data-vote="3">Run 3 times</button></div><section class="vote-hands" aria-label="Public hands">'+v.seats.filter(p=>p.publicCards&&!p.folded).map(p=>`<div><strong>${safe(p.name)}</strong><div class="hole-cards">${p.cards.map(c=>card(c)).join('')}</div></div>`).join('')+'</section>';
+    return html+`<div class="action-row betting-actions"><button data-bet="fold">Fold</button><button class="${l.owed&&l.call===p.stack?'confirm-all':'primary'}" data-bet="${l.owed?'call':'check'}">${l.owed?'Call '+chipLabel(l.call):'Check'}</button></div><div class="raise-slider" ${l.canRaise?'':'hidden'}><label class="visually-hidden" for="mp-amount">Bet size</label><input id="mp-amount" aria-describedby="raise-selection" type="range" min="${l.min}" max="${l.max}" step="1" value="${l.min}" ${l.canRaise&&l.min<l.max?'':'disabled'}><div class="range-labels" aria-hidden="true"><span>Min · ${l.min}</span><span>Max · ${l.max}</span></div><button id="raise-action" data-bet="raise" ${l.canRaise?'':'disabled'}>Raise</button><p id="raise-selection" class="subtle"></p></div>`;
   }
 
   function boardVerdict(v,j){
@@ -147,14 +160,15 @@
     const controls=`<section id="turn-surface" tabindex="-1" class="turn-box" aria-label="${v.phase==='result'?'Hand result':'Turn controls'}"><p id="turn-error" role="alert" ${message?'':'hidden'}>${safe(message)}</p>${viewingTable?'<button class="primary" id="return-turn">Return to your turn</button>':turnHTML(v)}</section>`;
     const visibleSeats=v.seats.map((p,i)=>p.seated?i:-1).filter(i=>i>=0);
     const history=`<section class="public-history" aria-label="Betting history"><h2>Betting history</h2>${v.historyRounds.map(round=>`<section class="history-round"><h3>${safe(round.label)}</h3>${round.actions.length?`<ol>${round.actions.map(e=>`<li>${safe(v.seats[e.player].name)}: ${safe(e.text)}</li>`).join('')}</ol>`:'<p>No betting</p>'}</section>`).join('')}</section>`;
-    return `<div class="game-scroll" id="game-scroll" tabindex="0" aria-label="Table and betting history"><div class="game-top"><div><div id="game-home" class="brand-small brand-home">${brand()}</div></div>${gear()}</div><section id="mp-community" class="mp-board" aria-label="Community cards"><div class="pot-strip"><strong>Pot ${v.pot}</strong>${communityMeta(v.boards,v.shared,v.settled?'complete':v.stage,v.hand,true,v.smallBlind+'/'+v.bigBlind)}</div><p id="local-level" class="subtle">${safe(tournamentTime(v.config,v.elapsed,match.chipSupply,v.bigBlind))}</p>${v.boards.map((board,j)=>`<div class="board-line"><button class="board-name board-toggle" data-board-toggle="${j}" aria-label="Board ${'ABC'[j]}" aria-expanded="${!collapsedBoards.has(j)}" aria-controls="mp-board-cards-${j} mp-board-result-${j}">${'ABC'[j]}<span aria-hidden="true"></span></button><div id="mp-board-cards-${j}" class="board-cards" ${collapsedBoards.has(j)?'hidden':''}>${Array.from({length:5},(_,i)=>card(board[i],i<v.shared?'shared':'',`mp-board-${j}-${i}`)).join('')}</div></div><div id="mp-board-result-${j}" ${collapsedBoards.has(j)?'hidden':''}>${boardVerdict(v,j)}</div>`).join('')}</section>${!focused?controls:''}<div id="shared-table" ${focused?'hidden':''}><section class="mp-oval seats-${visibleSeats.length} ${visibleSeats.length>6?'large-table':''}" aria-label="Clockwise seats"><div class="mp-center">${back('mp-deck')}<span id="mp-burn" class="burn-holder" aria-label="Burn pile">${v.burns}</span><p>${v.remaining} in deck</p>${!v.seats[v.button].seated?'<p>Dealer button · empty seat</p>':''}</div>${v.seats.map((p,i)=>`<div ${p.seated?'':'hidden'} data-seat-index="${i}" class="mp-seat${v.settled?(p.award>0?' seat-winner':' seat-loser'):''} action-${p.actionColor} ${i===v.actor?'acting':''} ${p.folded&&p.seated?'folded':''} ${p.seated?'':'out'}" style="${p.seated?seatStyle(visibleSeats.indexOf(i),visibleSeats.length):''}" aria-label="Seat ${i+1}: ${safe(p.name)}">${p.folded&&p.seated?`<div class="fold-marker"><strong>${safe(p.name)}</strong><span>${p.stack} chips</span><span>Folded</span></div>`:''}${actingSeatOutline()}<span class="seat-turn">${i===v.actor&&!v.settled?'Your turn':''}</span><strong title="${safe(p.name)}">${safe(p.name)}</strong><small class="seat-position">${safe(p.position)}${!p.seated&&p.position!=='Out'?' · empty':''}</small>${i===v.button?'<span class="dealer" aria-label="Dealer button">D</span>':''}<div class="chips">${p.stack} chips</div><div class="mini-holes ${p.publicCards?'public-holes':''}">${[0,1].map(j=>p.publicCards?card(p.cards[j],'',`mp-hole-${i}-${j}`):p.cards.length>j?back(`mp-hole-${i}-${j}`):card(null,'',`mp-hole-${i}-${j}`)).join('')}</div>${p.categories.map((category,j)=>category?`<small class="seat-rank">${v.boards.length>1?('ABC'[j]+': '):''}${safe(category)}</small>`:'').join('')}<small class="seat-note">${v.settled&&p.award>0?'Won '+p.award+' chips':p.folded?'Folded':p.seated&&!v.settled?[safe(p.lastAction),p.paid?p.paid+' in':''].filter(Boolean).join(' · '):''}</small><span id="mp-equity-${i}" class="mp-equity"></span></div>`).join('')}</section><div class="game-status" role="status">${safe(message|| (v.publicCards?(v.settled?'Shared showdown results':'Hole cards are public. The hand finishes after the final river.'):v.phase==='turn'?'Your cards hide as soon as you finish your action.':v.phase==='handoff'?'Pass the phone with all cards hidden.':'Shared table view'))}</div>${v.publicCards?'<p class="subtle">Hand equity uses public cards only and compares one equal pot, not side-pot payouts. ≈ means estimated.</p>':''}${history}</div></div>${focused?controls:''}`;
+    return `<div class="game-scroll" id="game-scroll" tabindex="0" aria-label="Table and betting history"><div class="game-top"><div><div id="game-home" class="brand-small brand-home">${brand()}</div></div>${gear()}</div><section id="mp-community" class="mp-board" aria-label="Community cards"><div class="pot-strip"><strong>Pot ${chipLabel(v.pot)}</strong>${communityMeta(v.boards,v.shared,v.settled?'complete':v.stage,v.hand,true,v.smallBlind+'/'+v.bigBlind)}</div><p id="local-level" class="subtle">${safe(tournamentTime(v.config,v.elapsed,match.chipSupply,v.bigBlind))}</p>${v.boards.map((board,j)=>`<div class="board-line"><button class="board-name board-toggle" data-board-toggle="${j}" aria-label="Board ${'ABC'[j]}" aria-expanded="${!collapsedBoards.has(j)}" aria-controls="mp-board-cards-${j} mp-board-result-${j}">${'ABC'[j]}<span aria-hidden="true"></span></button><div id="mp-board-cards-${j}" class="board-cards" ${collapsedBoards.has(j)?'hidden':''}>${Array.from({length:5},(_,i)=>card(board[i],i<v.shared?'shared':'',`mp-board-${j}-${i}`)).join('')}</div></div><div id="mp-board-result-${j}" ${collapsedBoards.has(j)?'hidden':''}>${boardVerdict(v,j)}</div>`).join('')}</section>${!focused&&v.phase!=='result'?controls:''}<div id="shared-table" ${focused?'hidden':''}><section class="mp-oval seats-${visibleSeats.length} ${visibleSeats.length>6?'large-table':''}" aria-label="Clockwise seats"><div class="mp-center">${back('mp-deck')}<span id="mp-burn" class="burn-holder" aria-label="Burn pile">${v.burns}</span><p>${v.remaining} in deck</p>${!v.seats[v.button].seated?'<p>Dealer button · empty seat</p>':''}</div>${v.seats.map((p,i)=>`<div ${p.seated?'':'hidden'} data-seat-index="${i}" class="mp-seat${v.settled?(p.award>0?' seat-winner':' seat-loser'):''} action-${p.actionColor} ${i===v.actor?'acting':''} ${p.folded&&p.seated?'folded':''} ${p.seated?'':'out'}" style="${p.seated?seatStyle(visibleSeats.indexOf(i),visibleSeats.length):''}" aria-label="Seat ${i+1}: ${safe(p.name)}">${p.folded&&p.seated?`<div class="fold-marker"><strong>${safe(p.name)}</strong><span>${p.stack} chips</span><span>Folded</span></div>`:''}${actingSeatOutline()}<span class="seat-turn">${i===v.actor&&!v.settled?'Your turn':''}</span><strong title="${safe(p.name)}">${safe(p.name)}</strong><small class="seat-position">${safe(p.position)}${!p.seated&&p.position!=='Out'?' · empty':''}</small>${i===v.button?'<span class="dealer" aria-label="Dealer button">D</span>':''}<div class="chips">${p.stack} chips</div><div class="mini-holes ${p.publicCards?'public-holes':''}">${[0,1].map(j=>p.publicCards?card(p.cards[j],'',`mp-hole-${i}-${j}`):p.cards.length>j?back(`mp-hole-${i}-${j}`):card(null,'',`mp-hole-${i}-${j}`)).join('')}</div>${p.categories.map((category,j)=>category?`<small class="seat-rank">${v.boards.length>1?('ABC'[j]+': '):''}${safe(category)}</small>`:'').join('')}<small class="seat-note">${v.settled&&p.award>0?'Won '+p.award+' chips':p.folded?'Folded':p.seated&&!v.settled?[safe(p.lastAction),p.paid?p.paid+' in':''].filter(Boolean).join(' · '):''}</small><span id="mp-equity-${i}" class="mp-equity"></span></div>`).join('')}</section><div class="game-status" role="status">${safe(message|| (v.publicCards?(v.settled?'Shared showdown results':'Hole cards are public. The hand finishes after the final river.'):v.phase==='turn'?'Your cards hide as soon as you finish your action.':v.phase==='handoff'?'Pass the phone with all cards hidden.':'Shared table view'))}</div>${v.publicCards?'<p class="subtle">Hand equity uses public cards only and compares one equal pot, not side-pot payouts. ≈ means estimated.</p>':''}${v.phase==='result'?controls:''}${history}</div></div>${focused?controls:''}`;
   }
   function renderApp(previous=null){
+    if(screen==='tutorial')return;
     const closedResults=[...app.querySelectorAll('.player-result')].map(el=>!el.open);
     const v=screen==='game'?Match.view(match):null;
     app.className='pocket-app'+(v?' game-screen'+(v.phase!=='result'?' game-active':'')+(v.phase==='dealing'?' game-dealing':'')+(v.phase==='turn'?' private-turn':'')+(['handoff','turn'].includes(v.phase)&&!viewingTable?' turn-focused':'')+(v.phase==='handoff'?' turn-handoff':''):'');
-    if(screen==='home')app.innerHTML=`<section class="opening"><div class="opening-art"><div class="pocket-logo" aria-hidden="true"><span>♥</span><span>♠</span></div></div><h1>Pocket Poker</h1><p>One phone.<br>A seat for everyone.</p><div class="opening-actions">${saved?'<button class="primary" id="resume-game">Continue game</button><button data-nav="setup">New game</button>':'<button class="primary" data-nav="setup">Play together</button>'}<div class="home-study-actions"><button class="study-link" data-nav="modes">Study</button>${gear()}</div></div><small class="subtle">2–10 friends. Pass, peek, play.</small><small class="home-credit subtle">Made by Gene Apiladas</small></section>`;
-    else if(screen==='modes')app.innerHTML=`${header()}<h2>Room to explore</h2><p class="subtle">See how a hand unfolds, or put the odds to the test.</p><div class="mode-list"><button data-nav="simulation"><strong>Simulation</strong><small>Every card on the table. Deal, bet, and replay.</small></button><button data-nav="equity"><strong>Equity calculator</strong><small>Choose the cards. Compare each hand’s chances.</small></button><button data-nav="rankings"><strong>Hand rankings</strong><small>From royal flush to high card. Learn what beats what.</small></button></div><section class="study-guide" aria-labelledby="holdem-guide"><h3 id="holdem-guide">Texas Hold’em, simply</h3><p>Each player gets two private cards. Five community cards are shared by everyone: three on the flop, one on the turn, and one on the river.</p><p>Make your best five-card hand using any combination of your two cards and the board. You can use both, one, or neither of your private cards.</p><p>Players bet before the flop and after each stage. Win by having the best hand at showdown, or by being the last player who has not folded. Equal best hands split the pot.</p></section>`;
+    if(screen==='home')app.innerHTML=`<section class="opening"><div class="opening-art">${pocketMark()}</div><h1>Pocket Poker</h1><p>One phone.<br>A seat for everyone.</p><div class="opening-actions">${saved?'<button class="primary" id="resume-game">Continue game</button><button data-nav="setup">New game</button>':'<button class="primary" data-nav="setup">Play together</button>'}<div class="home-study-actions"><button class="study-link" data-nav="modes">Study</button>${gear()}</div></div>${Tutorial.offer()?'<div class="tutorial-offer"><button id="learn-poker" data-nav="tutorial">Learn to play</button><button id="dismiss-tutorial">Skip tutorial</button></div>':''}<small class="subtle">2–10 friends. Pass, peek, play.</small><small class="home-credit subtle">Made by Gene Apiladas</small></section>`;
+    else if(screen==='modes')app.innerHTML=`${header()}<h2>Study</h2><p class="subtle">Learn the rules, practice a hand, or compare your odds.</p><div class="mode-list"><button id="learn-poker" data-nav="tutorial"><strong>Learn to play</strong><small>Practice one hand with step-by-step help.</small></button><button data-nav="simulation"><strong>Simulation</strong><small>Every card on the table. Deal, bet, and replay.</small></button><button data-nav="equity"><strong>Equity calculator</strong><small>Choose the cards. Compare each hand’s chances.</small></button><button data-nav="rankings"><strong>Hand rankings</strong><small>From royal flush to high card. Learn what beats what.</small></button></div><section class="study-guide" aria-labelledby="holdem-guide"><h3 id="holdem-guide">Texas Hold’em, simply</h3><p>Each player gets two private cards. Five community cards are shared by everyone: three on the flop, one on the turn, and one on the river.</p><p>Make your best five-card hand using any combination of your two cards and the board. You can use both, one, or neither of your private cards.</p><p>Players bet before the flop and after each stage. Win by having the best hand at showdown, or by being the last player who has not folded. Equal best hands split the pot.</p></section>`;
     else if(screen==='rankings')app.innerHTML=rankingsHTML();
     else if(screen==='notfound')app.innerHTML=`${header()}<h2>Page not found</h2><p>This address does not match a Pocket Poker screen.</p><button data-nav="home">Home</button>`;
     else if(screen==='setup')app.innerHTML=setupHTML();
@@ -162,7 +176,7 @@
     else if(screen==='game'){
       const v=Match.view(match),celebrate=v.phase==='result'&&celebratedHand!==v.hand;
       if(v.phase==='result')celebratedHand=v.hand;
-      app.innerHTML=gameHTML(v)+(celebrate?`<div class="hand-confetti" aria-hidden="true">${Array.from({length:v.winner===null?20:48},(_,i)=>`<i style="--x:${(i*37)%100}%;--drift:${(i%7-3)*30}px;--delay:${i%8*.06}s;--spin:${180+i*29}deg;--color:${['#d4a52b','#4169e1','#c42f3d','#288362'][i%4]}"></i>`).join('')}</div>`:'');
+      app.innerHTML=gameHTML(v)+(celebrate?`<div class="hand-confetti" aria-hidden="true">${Array.from({length:v.winner===null?20:48},(_,i)=>`<i style="--x:${(i*37)%100}%;--drift:${(i%7-3)*30}px;--delay:${i%8*.06}s;--spin:${180+i*29}deg;--color:${['var(--gold)','var(--raise-fill)','var(--fold-fill)','var(--call-fill)'][i%4]}"></i>`).join('')}</div>`:'');
       const revealDelay=FX.reveal(previous,v);
       if(celebrate){
         const winners=v.seats.filter(p=>p.award>0);
@@ -179,6 +193,7 @@
     if(message&&screen!=='game')app.insertAdjacentHTML('beforeend',`<p role="alert">${safe(message)}</p>`);
     if($('settings-open'))$('settings-open').onclick=openSettings;
     app.querySelectorAll('[data-nav]').forEach(el=>el.onclick=()=>navigate(el.dataset.nav));
+    if($('dismiss-tutorial'))$('dismiss-tutorial').onclick=()=>{Tutorial.dismiss();renderApp();app.querySelector('.opening-actions button')?.focus();};
     if($('resume-game'))$('resume-game').onclick=()=>{try{match=Match.restore(saved);celebratedHand=match.phase==='result'?match.hand:0;navigate('game');}catch(e){message='This saved game is unreadable. You can start a new one to replace it.';renderApp();}};
     if(screen==='setup'&&$('match-setup')){
       wireGameRules('local-rules',setupRules,value=>setupRules=value);
@@ -252,6 +267,7 @@
   function returnToTurn(){viewingTable=false;renderApp();$('turn-title')?.focus({preventScroll:true});}
   function guardNavigation(commit){
     if($('settings-panel').open){closeSettings();return;}
+    if(screen==='tutorial'&&$('confirm-action').open){cancelBet();return;}
     if(screen==='game'&&viewingTable){returnToTurn();return;}
     if(screen==='game'&&match){conceal();leaveAction=commit;$('home-confirm').showModal();}
     else commit();
@@ -259,6 +275,8 @@
   function confirmHome(){navigate('home');}
   function cancelLeave(){leaveAction=null;$('home-confirm').close();}
   $('simulation-home').innerHTML=brand();
+  $('simulation-settings').innerHTML=uiIcon('settings');
+  $('simulation-menu').innerHTML=uiIcon('back')+'Back';
   $('home-cancel').onclick=cancelLeave;
   $('home-confirm').oncancel=cancelLeave;
   $('home-save').onclick=()=>{
@@ -316,7 +334,7 @@
   function equityGroup(){const bits=eqSlot.split(':');return {cards:bits[0]==='b'?eq.board:eq.hands[Number(bits[1])],index:Number(bits.at(-1)),prefix:bits.slice(0,-1).join(':')};}
   function drawEquityPicker(){
     const g=equityGroup(),used=[...eq.hands.flat(),...eq.board].filter(Boolean),title=eqSlot[0]==='b'?'Community board':eq.names[Number(eqSlot.split(':')[1])];
-    $('equity-picker').innerHTML=`<div class="picker-heading"><h2 id="eq-picker-title">${safe(title)} · card ${g.index+1}</h2><button id="eq-picker-close">Close</button></div><div class="picker-cards"><p>Choose a card. Cards already in use are unavailable.</p>${[... 'chsd'].map(s=>`<section><h3>${suitSymbols[s]} ${suitNames[s]}</h3><div class="eq-picker-suit">${[...'23456789TJQKA'].map(r=>`<button data-eq-card="${r+s}" ${used.includes(r+s)&&g.cards[g.index]!==r+s?'disabled':''} aria-label="${cardName(r+s)}" aria-pressed="${g.cards[g.index]===r+s}" class="${'hd'.includes(s)?'red-suit':''}">${rankNames[r]||r}${suitSymbols[s]}</button>`).join('')}</div></section>`).join('')}<div class="action-row"><button id="eq-picker-clear">Clear card</button></div></div>`;
+    $('equity-picker').innerHTML=`<div class="picker-heading"><h2 id="eq-picker-title">${safe(title)} · card ${g.index+1}</h2><button id="eq-picker-close">Close</button></div><div class="picker-cards"><p>Choose a card. Cards already in use are unavailable.</p>${[... 'chsd'].map(s=>`<section><h3><span data-suit="${s}" aria-hidden="true">${suitMark(s)}</span> ${suitNames[s]}</h3><div class="eq-picker-suit">${[...'23456789TJQKA'].map(r=>`<button data-eq-card="${r+s}" ${used.includes(r+s)&&g.cards[g.index]!==r+s?'disabled':''} aria-label="${cardName(r+s)}" aria-pressed="${g.cards[g.index]===r+s}" data-suit="${s}">${rankNames[r]||r}${suitMark(s)}</button>`).join('')}</div></section>`).join('')}<div class="action-row"><button id="eq-picker-clear">Clear card</button></div></div>`;
     $('equity-picker').querySelectorAll('[data-eq-card]').forEach(el=>el.onclick=()=>{
       const c=el.dataset.eqCard;if(used.includes(c)&&g.cards[g.index]!==c)return;
       g.cards[g.index]=c;equityChanged();const next=g.cards.indexOf(null);
@@ -350,7 +368,7 @@
     const v=Match.view(match),l=v.legal,p=v.seats[v.actor],slider=$('mp-amount'),button=$('raise-action');
     if(!l.canRaise){$('raise-selection').textContent='Raising is unavailable. Use Call or Check above.';button.textContent='Raise unavailable';return;}
     const amount=Number(slider.value),all=amount===l.max;
-    const text=all?`All-in ${p.stack}`:`${p.paid+l.owed>0?'Raise to':'Bet'} ${amount}`;
+    const text=all?`All-in ${chipLabel(p.stack)}`:`${p.paid+l.owed>0?'Raise to':'Bet'} ${chipLabel(amount)}`;
     button.dataset.bet=all?'all':'raise';button.textContent=text;
     const detail=`Pay ${amount-p.paid} chips now · ${amount} total this round${l.min===l.max?' · Only legal raise: All-in':''}`;
     $('raise-selection').innerHTML=`<strong>Pay ${amount-p.paid} chips now</strong><span>${amount} total this round${l.min===l.max?' · Only legal raise: All-in':''}</span>`;slider.setAttribute('aria-valuetext',detail);
@@ -360,7 +378,11 @@
     try{match=Match.start(setupNames.slice(0,setupCount),shuffled(),randomBelow(setupCount),setupReveal,setupGuidance,setupRules);celebratedHand=0;persist();navigate('game');pump();}
     catch(err){message=err.message;renderApp();}
   }
-  $('winner-review').onclick=()=>{$('winner-popup').close();$('hand-result-title')?.focus();};
+  $('winner-review').onclick=()=>{
+    $('winner-popup').close();
+    $('game-scroll')?.focus({preventScroll:true});
+    window.scrollTo(0,0);
+  };
   $('winner-continue').onclick=()=>{
     if(!match||!$('winner-popup').open||Match.view(match).phase!=='result')return;
     if(Match.view(match).winner!==null){requestRematch();return;}
@@ -382,23 +404,23 @@
   };
   $('replace-confirm').onclick=()=>{if(!$('replace-game').open)return;$('replace-game').close();beginGame();};
   $('replace-cancel').onclick=()=>$('replace-game').close();
-  function cancelBet(){pendingBet=null;$('confirm-action').close();}
-  function confirmBet(command,choice){
-    peek(false);
+  function cancelBet(){pendingBet=null;practiceAction=null;$('confirm-action').close();}
+  function confirmBet(command,choice,state=match,accept=null){
+    if(!accept)peek(false);
     try{
-      Match.command(match,command); // Validate without committing; confirmation applies the action once.
-      const v=Match.view(match),p=v.seats[v.actor],l=v.legal;
+      Match.command(state,command); // Validate without committing; confirmation applies the action once.
+      const v=Match.view(state),p=v.seats[v.actor],l=v.legal;
       const action=choice==='check'?'check without adding chips':choice==='all'?`go all-in with your remaining ${p.stack} ${p.stack===1?'chip':'chips'}`:choice==='fold'?'fold this hand':choice==='call'?`call ${l.call} ${l.call===1?'chip':'chips'}`:`${l.owed||l.min>2?'raise':'bet'} to ${command.amount} chips (add ${command.amount-p.paid})`;
-      $('action-confirm').textContent=choice==='check'?'Check':choice==='fold'?'Fold hand':choice==='all'||choice==='call'&&l.call===p.stack?'Go all-in · '+p.stack+' chips':choice==='call'?'Call '+l.call+' chips':(l.owed||l.min>2?'Raise to ':'Bet ')+command.amount+' chips';
+      $('action-confirm').textContent=choice==='check'?'Check':choice==='fold'?'Fold hand':choice==='all'||choice==='call'&&l.call===p.stack?'Go all-in · '+chipLabel(p.stack)+' chips':choice==='call'?'Call '+chipLabel(l.call)+(l.call===1?' chip':' chips'):(l.owed||l.min>2?'Raise to ':'Bet ')+chipLabel(command.amount)+' chips';
       $('action-title').textContent=choice==='check'?'Check turn?':choice==='fold'?'Fold hand?':choice==='all'||choice==='call'&&l.call===p.stack?'Commit all chips?':choice==='call'?'Call bet?':l.owed||l.min>2?'Raise bet?':'Place bet?';
       $('action-description').textContent=`${p.name} will ${action}. ${choice==='fold'?'Committed chips stay in the pot.':'This ends your turn. Your cards stay hidden.'}`;
-      $('action-confirm').className=choice==='fold'?'danger':choice==='all'||choice==='call'&&l.call===p.stack?'confirm-all':choice==='call'||choice==='check'?'primary':'confirm-raise';
-      pendingBet=command;$('confirm-action').showModal();
-    }catch(e){message=e.message;renderApp();}
+      $('action-confirm').className=choice==='fold'?'danger':choice==='all'||choice==='call'&&l.call===p.stack?'confirm-all':choice==='call'?'confirm-call':choice==='check'?'primary':'confirm-raise';
+      pendingBet=command;practiceAction=accept;$('confirm-action').showModal();
+    }catch(e){if(accept)throw e;message=e.message;renderApp();}
   }
   $('action-cancel').onclick=cancelBet;
-  $('confirm-action').oncancel=()=>{pendingBet=null;};
-  $('action-confirm').onclick=()=>{const command=pendingBet;cancelBet();if(command)send(command);};
+  $('confirm-action').oncancel=()=>{pendingBet=null;practiceAction=null;};
+  $('action-confirm').onclick=()=>{const command=pendingBet,accept=practiceAction;cancelBet();if(command)(accept||send)(command);};
   function peek(show){
     if(screen!=='game'||Match.view(match).phase!=='turn')return;
     match=Match.command(match,{type:'peek',show});const v=Match.view(match);
@@ -414,19 +436,25 @@
     const g=v.seats[v.actor]?.guidance;
     el.innerHTML=detailsOpen?(g?guidanceHTML(g[0],v.boards[0].length>0&&v.boards[0].length<5):''):'';
   }
-  function wirePeek(){
+  function wirePeek(view=()=>Match.view(match),show=peek){
     const el=$('peek-button');if(!el)return;
-    if(Match.view(match).reveal==='tap'){el.onclick=()=>peek(!Match.view(match).peeking);return;}
-    el.onpointerdown=e=>{if(e.button!==0)return;e.preventDefault();el.setPointerCapture(e.pointerId);peek(true);};
-    el.onpointerup=el.onpointercancel=el.onlostpointercapture=()=>peek(false);
-    el.onkeydown=e=>{if([' ','Enter'].includes(e.key)){e.preventDefault();peek(true);}};
-    el.onkeyup=e=>{if([' ','Enter'].includes(e.key)){e.preventDefault();peek(false);}};
-    el.onblur=()=>peek(false);el.oncontextmenu=e=>e.preventDefault();
+    if(view().reveal==='tap'){el.onclick=()=>show(!view().peeking);return;}
+    el.onpointerdown=e=>{if(e.button!==0)return;e.preventDefault();el.setPointerCapture(e.pointerId);show(true);};
+    el.onpointerup=el.onpointercancel=el.onlostpointercapture=()=>show(false);
+    el.onkeydown=e=>{if([' ','Enter'].includes(e.key)){e.preventDefault();show(true);}};
+    el.onkeyup=e=>{if([' ','Enter'].includes(e.key)){e.preventDefault();show(false);}};
+    el.onblur=()=>show(false);el.oncontextmenu=e=>e.preventDefault();
   }
   async function send(c){
     const before=Match.view(match),from=viewingTable?FX.snapshot('mp',before.actor):null,total=before.actor===null?0:match.game.betting.total[before.actor];
     if(c.type==='nextHand'){mpPrepared=false;FX.clear();}
-    try{tickLocal();match=Match.command(match,c);viewingTable=false;detailsOpen=false;message='';persist();renderApp(before);$('turn-surface')?.focus({preventScroll:true});if(c.type==='bet'&&c.action==='fold')FX.fold('mp',before.actor);if(c.type==='bet'&&!Match.view(match).settled)FX.contribution('mp',from,match.game.betting.total[before.actor]-total);if(c.type==='ready')$('peek-button')?.focus({preventScroll:true});if(c.type==='nextHand'){const current=match;const moved=await FX.moveDealer(before.button,Match.view(match).button);if(match!==current||document.hidden)return;if(!moved){conceal();return;}}pump();}
+    try{tickLocal();match=Match.command(match,c);viewingTable=false;detailsOpen=false;message='';persist();renderApp(before);$('turn-surface')?.focus({preventScroll:true});if(c.type==='bet'&&c.action==='fold')FX.fold('mp',before.actor);if(c.type==='bet'&&!Match.view(match).settled)FX.contribution('mp',from,match.game.betting.total[before.actor]-total);if(c.type==='ready')$('peek-button')?.focus({preventScroll:true});if(c.type==='nextHand'){
+      // Tournament ticks replace match state without interrupting the deal.
+      const deal=pumpId;
+      await FX.moveDealer(before.button,Match.view(match).button);
+      if(deal!==pumpId||document.hidden)return;
+    }
+    pump();}
     catch(e){peek(false);message=e.message;const status=$('turn-error');if(status){status.hidden=false;status.textContent=message;}}
   }
   let mpPrepared=false;

@@ -6,7 +6,7 @@ const FX=(()=>{
  function later(fn,delay){const id=epoch;timers.push(setTimeout(()=>{if(id===epoch)fn();},delay));}
  function clear(){epoch++;timers.forEach(clearTimeout);timers=[];animations.forEach(a=>a.cancel());animations=[];nodes.forEach(n=>n.remove());nodes=[];cleanups.splice(0).forEach(fn=>fn());abortShuffle?.();abortShuffle=null;}
  function animate(el,frames,options){if(!el||!on())return;const a=el.animate(frames,options);animations.push(a);a.finished.catch(()=>{});return a;}
- function cue(el){animate(el,[{outline:'3px solid #e2b43c'},{outline:'3px solid transparent'}],{duration:TIME.cue});}
+ function cue(el){animate(el,[{outline:'3px solid var(--gold)'},{outline:'3px solid transparent'}],{duration:TIME.cue});}
  function snapshot(mode,actor){return document.querySelectorAll(mode==='mp'?'.mp-oval .mp-seat':'#players .seat')[actor]?.getBoundingClientRect();}
  function fold(mode,actor){
   const seat=document.querySelectorAll(mode==='mp'?'.mp-oval .mp-seat':'#players .seat')[actor];
@@ -28,7 +28,7 @@ const FX=(()=>{
     const box=card.getBoundingClientRect(),scene=document.createElement('span');scene.className='public-flip';scene.setAttribute('aria-hidden','true');
     Object.assign(scene.style,{left:box.left+'px',top:box.top+'px',width:box.width+'px',height:box.height+'px'});
     const rotor=document.createElement('span');rotor.className='public-flip-rotor';
-    const back=document.createElement('span');back.className='card card-back public-flip-back';back.textContent='◆';
+    const back=document.createElement('span');back.className='card card-back public-flip-back';
     const face=card.cloneNode(true);face.removeAttribute('id');face.classList.add('public-flip-face');
     rotor.append(back,face);scene.append(rotor);document.body.append(scene);nodes.push(scene);
     const visibility=card.style.visibility;card.style.visibility='hidden';const restore=()=>{card.style.visibility=visibility;scene.remove();};cleanups.push(restore);

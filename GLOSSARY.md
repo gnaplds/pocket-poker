@@ -19,6 +19,12 @@ A player who joins with a nickname without creating an email-and-password accoun
 **Room code**:
 A code used to find and request entry to a room. It does not establish ownership of another player's seat.
 
+**Room invitation**:
+A link or room code a player shares with friends on the same Wi-Fi to help them find a specific room.
+
+**Public site preview**:
+The image and text shown when someone shares the public Pocket Poker website. It introduces the game without identifying a room or hand.
+
 **Room host**:
 The participant responsible for approving entrants and controlling shared game flow. The host may occupy a playing seat or act as dealer only; this role is separate from the computer running the game server.
 
@@ -38,6 +44,9 @@ The winners or tied winners of each pot on one completed community board. In two
 
 **Simulation mode**:
 A study mode where one observer can inspect all players' cards and the deck while controlling the deal and betting.
+
+**Practice hand**:
+A guided example hand with fixed cards and a scripted opponent. Its chips and actions are separate from any saved or live game.
 
 **Pass-and-play multiplayer**:
 A game in which several people share one device, passing it to the person whose turn it is. Each player's hole cards stay private until an all-in reveal or showdown.

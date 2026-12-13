@@ -23,12 +23,12 @@ async function createServer({port=8766,host='127.0.0.1',dbPath=':memory:',cardDe
     if(!localRequest(req)){res.writeHead(403);res.end('Use the laptop local address.');return;}
     const pathname=new URL(req.url,'http://localhost').pathname;
     const files={'/online':'online.html','/online.js':'online.js','/online.css':'online.css','/lan-home.js':'lan-home.js'};
-    const routes=['/','/new-game','/play','/study','/simulation','/equity','/hand-rankings'];
+    const routes=['/','/new-game','/play','/study','/simulation','/equity','/hand-rankings','/tutorial'];
     const web=path.join(__dirname,'../web');
-    const publicAsset=/^\/(scripts|styles|fonts)\/[\w.-]+$/.test(pathname)||pathname==='/favicon.svg';
+    const publicAsset=/^\/(scripts|styles|fonts|brand)\/[\w.-]+$/.test(pathname)||pathname==='/favicon.svg';
     const file=files[pathname]?path.join(__dirname,'public',files[pathname]):routes.includes(pathname)?path.join(web,'index.html'):publicAsset?path.join(web,pathname):null;
     if(!file||!fs.existsSync(file)||req.method!=='GET'){res.writeHead(404);res.end('Not found');return;}
-    const types={'.js':'text/javascript','.css':'text/css','.woff2':'font/woff2','.svg':'image/svg+xml','.html':'text/html'};
+    const types={'.js':'text/javascript','.css':'text/css','.woff2':'font/woff2','.svg':'image/svg+xml','.png':'image/png','.webmanifest':'application/manifest+json','.html':'text/html'};
     res.writeHead(200,{'Content-Type':types[path.extname(file)]||'text/plain','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
     let body=fs.readFileSync(file);
     if(routes.includes(pathname))body=body.toString().replace('</body>','<script src="/lan-home.js"></script></body>');

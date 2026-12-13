@@ -1,12 +1,21 @@
 // Shared presentation only; no local or online game controller.
 const safe=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const chipLabel=amount=>Preferences.get().quoteChips?`'${amount}'`:String(amount);
 const suitSymbols={c:'♣',d:'♦',h:'♥',s:'♠'};
+// Draw each suit in the same box, with a slightly smaller heart to balance its solid shape.
+const suitShapes={
+  c:'M9.6 17.5A4.8 4.8 0 1 1 7.8 8.3a4.8 4.8 0 1 1 8.4 0 4.8 4.8 0 1 1-1.8 9.2c.2 2 1.2 3.5 3.1 4.5h-11c1.9-1 2.9-2.5 3.1-4.5Z',
+  d:'M12 1.6 22.5 12 12 22.4 1.5 12Z',
+  h:'M12 20.8 4 13c-5.1-5 .8-12.2 6-8.5.8.6 1.5 1.3 2 2.1.5-.8 1.2-1.5 2-2.1 5.2-3.7 11.1 3.5 6 8.5Z',
+  s:'M12 1.6 21 11c4.4 4.8-1.5 10.8-6.8 7 .4 1.7 1.5 3 3.2 4H6.6c1.7-1 2.8-2.3 3.2-4C4.5 21.8-1.4 15.8 3 11Z'
+};
+const suitMark=s=>`<span class="suit" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="${suitShapes[s]}"/></svg></span>`;
 const suitNames={c:'clubs',d:'diamonds',h:'hearts',s:'spades'};
 const rankNames={get T(){return Preferences.get().tens;},J:'J',Q:'Q',K:'K',A:'A'};
 const cardName=c=>(c[0]==='T'?'ten':rankNames[c[0]]||c[0])+' of '+suitNames[c[1]];
 const cardText=c=>(rankNames[c[0]]||c[0])+suitSymbols[c[1]];
 function card(c,extra='',id='') {
-  return `<span ${id?`id="${id}"`:''} class="card ${c&&'dh'.includes(c[1])?'red':''} ${c?'':'empty'} ${extra}" ${c?`aria-label="${cardName(c)}"`:'aria-label="Empty card slot"'}>${c?`<span>${rankNames[c[0]]||c[0]}</span><span class="suit">${suitSymbols[c[1]]}</span>`:'·'}</span>`;
+  return `<span ${id?`id="${id}"`:''} class="card ${c?'':'empty'} ${extra}" ${c?`data-suit="${c[1]}"`:''} ${c?`aria-label="${cardName(c)}"`:'aria-label="Empty card slot"'}>${c?`<span>${rankNames[c[0]]||c[0]}</span>${suitMark(c[1])}`:'·'}</span>`;
 }
 function communityMeta(boards,shared,stage,hand=null,betting=true,blinds='1/2'){
   const label={dealing:'Hole cards',preflop:'Preflop',flop:'Flop',turn:'Turn',river:'River',showdown:'Showdown',complete:'Hand complete'}[stage]||stage;
@@ -53,5 +62,14 @@ function tournamentTime(config,elapsed,total,currentBigBlind){
 }
 
 function actingSeatOutline(){
-  return '<svg class="acting-outline" aria-hidden="true" focusable="false"><rect x="3" y="3" width="calc(100% - 6px)" height="calc(100% - 6px)" rx="14"/></svg>';
+  // Fit 24 full dash-and-gap pairs (18 units each) around every seat.
+  return '<svg class="acting-outline" aria-hidden="true" focusable="false"><rect pathLength="432" x="3" y="3" width="calc(100% - 6px)" height="calc(100% - 6px)" rx="14"/></svg>';
 }
+
+const pocketMark=(compact=false)=>`<img class="pocket-logo${compact?' header-logo':''}" src="/styles/pocket-mark.svg?v=heart" alt="" width="${compact?36:128}" height="${compact?36:128}">`;
+const pocketBrand=()=>pocketMark(true)+'<span>Pocket Poker</span>';
+const uiIcons={
+  back:'<path d="m12 5-7 7 7 7M5 12h14"/>',
+  settings:'<path d="M10 3h4l.7 2.6 2 .9 2.4-1.1 2 3.4-1.9 1.9v2.6l1.9 1.9-2 3.4-2.4-1.1-2 .9L14 21h-4l-.7-2.6-2-.9-2.4 1.1-2-3.4 1.9-1.9v-2.6L3 8.8l2-3.4 2.4 1.1 2-.9z"/><circle cx="12" cy="12" r="3"/>'
+};
+const uiIcon=name=>`<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${uiIcons[name]}</svg>`;

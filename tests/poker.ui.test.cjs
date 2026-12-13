@@ -8,7 +8,7 @@ const {webcrypto}=require('node:crypto');
 function page(saved=null,workerAvailable=true,saveFails=false,initialPath='/',preferences=null){
   const html=require('./load-page.cjs')();
   let reloads=0;
-  const ids=new Map(),workers=[],flights=[],scrolls=[],windowEvents={},documentEvents={};
+  const ids=new Map(),workers=[],flights=[],scrolls=[],windowEvents={},documentEvents={},intervals=[];
   class Element {
     constructor(){this.style={};this.dataset={};this.value='';this.checked=false;this.disabled=false;this.hidden=false;this.classList={add(){},remove(){}};this.textContent='';}
     set innerHTML(value){
@@ -51,9 +51,9 @@ function page(saved=null,workerAvailable=true,saveFails=false,initialPath='/',pr
   const browser=require('./history.cjs')(initialPath,windowEvents);
   class TestWorker{constructor(url){this.url=url;if(!workerAvailable)throw Error('Worker unavailable');workers.push(this);}postMessage(data){this.request=data;}terminate(){this.terminated=true;}}
   const media={matches:true,addEventListener(){}};
-  const ctx=vm.createContext({Worker:TestWorker,Blob,URL,document,crypto:webcrypto,matchMedia:()=>media,localStorage:{getItem:key=>key==='pocket-poker-preferences-v1'?preferences:saved,setItem:(key,value)=>{if(saveFails)throw Error("Storage full");if(key==='pocket-poker-preferences-v1')preferences=value;else saved=value;}},window:{history:browser.history,location:browser.location,addEventListener:(type,fn)=>{(windowEvents[type]??=[]).push(fn);},scrollTo(options){scrolls.push({options,saved});}},setTimeout,clearTimeout,setInterval:()=>0,clearInterval:()=>{}});
+  const ctx=vm.createContext({Worker:TestWorker,Blob,URL,document,crypto:webcrypto,matchMedia:()=>media,localStorage:{getItem:key=>key==='pocket-poker-preferences-v1'?preferences:saved,setItem:(key,value)=>{if(saveFails)throw Error("Storage full");if(key==='pocket-poker-preferences-v1')preferences=value;else saved=value;}},window:{history:browser.history,location:browser.location,addEventListener:(type,fn)=>{(windowEvents[type]??=[]).push(fn);},scrollTo(options){scrolls.push({options,saved});}},setTimeout,clearTimeout,setInterval:fn=>intervals.push(fn),clearInterval:()=>{}});
   for(const [,script] of html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g))vm.runInContext(script,ctx);
-  return {browser,media,get preferences(){return preferences;},get reloads(){return reloads;},ids,workers,flights,scrolls,windowEvents,documentEvents,document,get saved(){return saved;}};
+  return {browser,media,intervals,get preferences(){return preferences;},get reloads(){return reloads;},ids,workers,flights,scrolls,windowEvents,documentEvents,document,get saved(){return saved;}};
 }
 
 function savedFlop(reveal='hold',guidance=true,situation='flop',cards='6h 2c 7h 3d 4s 8h 9c Kh'){
@@ -315,6 +315,8 @@ test('a tied normal hand keeps results private until Showdown and announces both
  assert.doesNotMatch(app.innerHTML,/id="board-verdict|class="seat-rank"/);assert.notEqual(ids.get('winner-popup').open,true);
  app.querySelectorAll('[data-command]').find(e=>e.dataset.command==='showdown').onclick();
  assert.match(app.innerHTML,/<strong>Blair &amp; Alex<\/strong> tie<\/div><span class="payout-amount">4 chips<\/span>/);
+ assert.ok(app.innerHTML.indexOf('aria-label="Clockwise seats"')<app.innerHTML.indexOf('id="hand-result-title"'));
+ assert.ok(app.innerHTML.indexOf('id="hand-result-title"')<app.innerHTML.indexOf('aria-label="Betting history"'));
  assert.equal(ids.get('winner-title').textContent,'Pot winners');
  assert.match(ids.get('winner-summary').innerHTML,/<strong>Alex<\/strong> receives 2 chips/);
  assert.match(ids.get('winner-summary').innerHTML,/<strong>Blair<\/strong> receives 2 chips/);
@@ -648,7 +650,7 @@ test('ten long-named seats use the same private controls and finish a fold hand 
 });
 
 test('direct routes select screens, normalize paths and preserve unreadable saves',()=>{
- for(const [path,text] of [['/new-game','Your table'],['/study','Room to explore'],['/equity/','Equity calculator'],['/missing','Page not found']]){
+ for(const [path,text] of [['/new-game','Your table'],['/study','<h2>Study</h2>'],['/equity/','Equity calculator'],['/missing','Page not found']]){
   const p=page(null,true,false,path);assert.match(p.ids.get('pocket-app').innerHTML,new RegExp(text));assert.equal(p.browser.location.pathname,path.replace(/\/$/,'')||'/');
  }
  const sim=page(null,true,false,'/simulation');assert.equal(sim.ids.get('simulation').hidden,false);
@@ -679,7 +681,7 @@ test('hand rankings opens from Study, supports direct links and returns to Study
  assert.equal((app.innerHTML.match(/<summary>[\s\S]*?class="ranking-cards"[\s\S]*?<\/summary>/g)||[]).length,10,'card examples stay inside the always-visible summary');
  assert.match(app.innerHTML,/Suits have equal strength/);
  app.querySelectorAll('[data-nav]').find(e=>e.dataset.nav==='modes').onclick();
- assert.match(app.innerHTML,/Room to explore/);
+ assert.match(app.innerHTML,/<h2>Study<\/h2>/);
  assert.match(page(null,true,false,'/hand-rankings').ids.get('pocket-app').innerHTML,/<h2>Hand rankings<\/h2>/);
 });
 
@@ -705,6 +707,23 @@ test('device settings persist, share notation and defaults without overwriting a
  app.querySelectorAll('[data-nav]').find(e=>e.dataset.nav==='setup').onclick();assert.match(app.innerHTML,/value="tap" selected/);
  const restored=page(original,true,false,'/hand-rankings',p.preferences);
  assert.match(restored.ids.get('pocket-app').innerHTML,/aria-label="ten of spades"><span>T<\/span>/);
+});
+
+test('suit colors update without rebuilding the current screen and persist across reload',()=>{
+ const p=page(null,true,false,'/hand-rankings',JSON.stringify({dark:true})),ids=p.ids;
+ const root=p.document.documentElement;
+ assert.equal(root.dataset.suitColors,'four');
+ ids.get('settings-open').onclick();
+ assert.match(ids.get('settings-content').innerHTML,/Suit colors.*Four colors.*Red and black/);
+ const app=ids.get('pocket-app');
+ const children=app.children;
+ ids.get('setting-suitColors').onchange({target:{value:'two'}});
+ assert.equal(root.dataset.suitColors,'two');
+ assert.equal(root.dataset.theme,'dark');
+ assert.equal(app.children,children);
+ assert.equal(page(null,true,false,'/equity',p.preferences).document.documentElement.dataset.suitColors,'two');
+ ids.get('setting-suitColors').onchange({target:{value:'four'}});
+ assert.equal(JSON.parse(p.preferences).suitColors,'four');
 });
 
 test('Back dismisses settings before leaving game; preference save failures are visible',async()=>{
@@ -845,7 +864,7 @@ test('Equity hand details explain visible cards, survive edits, and clear incomp
  p.pick('b:0',['Qh','Jh','2c']);
  assert.match(app.innerHTML,/data-eq-guidance="0" open/);
  assert.match(app.innerHTML,/Flush draw/);assert.match(app.innerHTML,/straight draw/i);
- assert.match(app.innerHTML,/outlined cards make the hand/);
+ assert.match(app.innerHTML,/<small>Best five<\/small>/);
  p.pick('p:1:0',['As','Ad']);p.ids.get('eq-cancel').onclick();
  assert.match(app.innerHTML,/Flush draw/);
  p.stage(5);p.pick('b:3',['3d','4s']);
@@ -859,9 +878,11 @@ test('full-screen turns conceal table inspection and Back returns without ending
  const p=page(savedFlop('tap')),ids=p.ids,app=ids.get('pocket-app');ids.get('resume-game').onclick();
  assert.match(app.className,/turn-focused/);assert.match(app.innerHTML,/id="shared-table" hidden/);
  app.querySelectorAll('[data-command]').find(e=>e.dataset.command==='ready').onclick();
- const before=JSON.parse(p.saved);assert.match(app.innerHTML,/Stay without adding chips/);
+ const before=JSON.parse(p.saved);assert.match(app.innerHTML,/data-bet="check">Check<\/button>/);
+ assert.doesNotMatch(app.innerHTML,/Stay without adding chips/);
  assert.ok(app.innerHTML.indexOf('id="peek-button"')<app.innerHTML.indexOf('id="details-toggle"'));
- assert.ok(app.innerHTML.indexOf('id="details-toggle"')<app.innerHTML.indexOf('betting-actions'));
+ assert.match(app.innerHTML,/<div class="turn-tools"><button id="details-toggle"[^>]*>Hand details<\/button><button data-command="hide">Pause turn<\/button><\/div>/);
+ assert.ok(app.innerHTML.indexOf('Pause turn')<app.innerHTML.indexOf('betting-actions'));
  ids.get('peek-button').onclick();ids.get('view-table').onclick();
  assert.doesNotMatch(app.className,/turn-focused/);assert.match(app.innerHTML,/Return to your turn/);
  assert.doesNotMatch(app.innerHTML,/id="private-cards"/);assert.doesNotMatch(app.innerHTML,/data-bet=/);
@@ -897,4 +918,55 @@ test('full-screen runout voting shows public hands and preserves votes during ta
  assert.equal(ids.get('private-guidance').innerHTML,'');
  app.querySelectorAll('[data-vote]').find(e=>e.dataset.vote==='1').onclick();
  assert.doesNotMatch(app.className,/turn-focused/);assert.match(app.innerHTML,/Deal turn/);
+});
+
+
+test('chip quotes update the table and betting labels without changing a saved hand',()=>{
+ const p=page(savedFlop('tap',true,'call')),ids=p.ids,app=ids.get('pocket-app');
+ ids.get('resume-game').onclick();
+ app.querySelectorAll('[data-command]').find(e=>e.dataset.command==='ready').onclick();
+ const before=p.saved;
+ assert.match(app.innerHTML,/>Pot 10</);
+ assert.match(app.innerHTML,/data-bet="call">Call 6<\/button>/);
+
+ ids.get('settings-open').onclick();
+ const toggle=ids.get('setting-quoteChips');
+ toggle.checked=true;
+ toggle.onchange({target:toggle});
+ assert.match(app.innerHTML,/>Pot '10'</);
+ assert.match(app.innerHTML,/data-bet="call">Call '6'<\/button>/);
+ assert.match(ids.get('raise-action').textContent,/^Raise to '\d+'$/);
+ assert.equal(JSON.parse(p.preferences).quoteChips,true);
+ assert.equal(p.saved,before);
+});
+
+
+test('Next hand after reviewing results keeps dealing if the tournament clock ticks during dealer motion',async()=>{
+ const raw=JSON.parse(savedFlop());
+ raw.config.format='tournament';
+ const p=page(JSON.stringify(raw)),{ids}=p,app=ids.get('pocket-app');
+ ids.get('resume-game').onclick();
+ const command=type=>app.querySelectorAll('[data-command]').find(el=>el.dataset.command===type).onclick();
+ command('ready');
+ app.querySelectorAll('[data-bet]').find(el=>el.dataset.bet==='fold').onclick();
+ ids.get('action-confirm').onclick();
+ assert.equal(ids.get('winner-popup').open,true);
+ ids.get('winner-review').onclick();
+
+ const seat=ids.get('mp-deck'),marker=ids.get('mp-burn');
+ seat.querySelector=()=>marker;
+ const query=p.document.querySelectorAll;
+ p.document.querySelectorAll=selector=>selector==='.mp-oval .mp-seat'?[seat,seat]:query(selector);
+ p.media.matches=false;
+ command('nextHand');
+ assert.equal(JSON.parse(p.saved).phase,'dealing');
+
+ p.intervals[0]();
+ p.media.matches=true;
+ marker.animations[0].finish();
+ await new Promise(setImmediate);
+ const next=JSON.parse(p.saved);
+ assert.equal(next.hand,2);
+ assert.equal(next.moves.filter(move=>move.type==='deal').length,4);
+ assert.equal(next.phase,'public');
 });

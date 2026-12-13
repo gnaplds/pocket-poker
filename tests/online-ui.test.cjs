@@ -1,7 +1,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
 function page(token=null,reduced=true){
   const events={},sent=[],documentEvents={},workers=[];
-  class Element{constructor(tag){this.tag=tag;this.style={};this.dataset={};this.classList={add(){},remove(){},toggle(){}};this.children=[];this.textContent='';}set innerHTML(s){this.textContent=s.replace(/<[^>]*>/g,'').replace(/&lt;/g,'<');this.children=[];}showModal(){this.open=true;}close(){this.open=false;}focus(){}append(...children){this.children.push(...children);}replaceChildren(...children){this.children=children;}querySelectorAll(tag){return this.children.flatMap(c=>[...(c.tag===tag?[c]:[]),...c.querySelectorAll(tag)]);}setAttribute(){}addEventListener(){}}
+  class Element{constructor(tag){this.tag=tag;this.style={};this.dataset={};this.classList={add(){},remove(){},toggle(){}};this.children=[];this.textContent='';}set innerHTML(s){this.textContent=s.replace(/<[^>]*>/g,'').replace(/&lt;/g,'<')+' '+Array.from(s.matchAll(/aria-label="([^"]+ of (?:hearts|spades|clubs|diamonds))"/g),m=>m[1]).join(' ');this.children=[];}showModal(){this.open=true;}close(){this.open=false;}focus(){}append(...children){this.children.push(...children);}replaceChildren(...children){this.children=children;}querySelectorAll(tag){return this.children.flatMap(c=>[...(c.tag===tag?[c]:[]),...c.querySelectorAll(tag)]);}setAttribute(){}addEventListener(){}}
   const ids=Object.fromEntries(['content','status','error','pocket-app','settings-panel','confirm-action','winner-popup','requests-panel'].map(id=>[id,new Element('div')]));
   const socket={connected:true,on:(e,fn)=>events[e]=fn,connect(){},timeout(){return this;},emit:(event,c)=>sent.push(c)};
   class Worker{constructor(){workers.push(this);}postMessage(data){this.data=data;}terminate(){this.stopped=true;}}
@@ -36,10 +36,10 @@ test('all-in equity uses only public hands and boards, and stops during dealing'
 
 test('reopening a private game and losing window focus conceal cards until explicitly shown',()=>{
   const p=page('saved-guest'),v={status:'game',you:'a',host:'a',code:'ABC',phase:'turn',hand:1,stage:'preflop',actor:'b',boards:[[]],pot:3,players:[{id:'a',name:'A',chips:19,cards:['Ah','Kd']},{id:'b',name:'B',chips:18,cards:[null,null]}],guidance:{category:'High card',description:'Ace high',cards:[],draws:[]}};
-  p.welcome(v);p.buttons().find(b=>b.textContent==='Return to room')?.onclick();assert.doesNotMatch(p.text(),/A♥|Ace high/);
-  p.buttons().find(b=>b.textContent==='Show my cards').onclick();assert.match(p.text(),/A♥/);
-  p.blur();assert.doesNotMatch(p.text(),/A♥|Ace high/);
-  p.render({...v,publicCards:true});assert.match(p.text(),/A♥/);
+  p.welcome(v);p.buttons().find(b=>b.textContent==='Return to room')?.onclick();assert.doesNotMatch(p.text(),/A of hearts|Ace high/);
+  p.buttons().find(b=>b.textContent==='Show my cards').onclick();assert.match(p.text(),/A of hearts/);
+  p.blur();assert.doesNotMatch(p.text(),/A of hearts|Ace high/);
+  p.render({...v,publicCards:true});assert.match(p.text(),/A of hearts/);
 });
 
 test('cancelled equity cannot return stale percentages, including after Calculate again',()=>{
@@ -59,15 +59,15 @@ test('public all-in seats label their current hand separately for each board',()
 
 test('public cards remain visible while the player can reopen concealed hand guidance',()=>{
   const p=page(),v={status:'game',you:'a',host:'a',code:'ABC',phase:'vote',hand:1,stage:'preflop',publicCards:true,boards:[[]],pot:40,players:[{id:'a',name:'A',chips:0,cards:['Ah','Ad']},{id:'b',name:'B',chips:0,cards:['Qs','Qh']}],guidance:{category:'Starting hand',description:'Pocket aces.',cards:[],draws:[]}};
-  p.welcome(v);p.buttons().find(b=>b.textContent==='Return to room')?.onclick();assert.match(p.text(),/A♥/);assert.doesNotMatch(p.text(),/Pocket aces/);
+  p.welcome(v);p.buttons().find(b=>b.textContent==='Return to room')?.onclick();assert.match(p.text(),/A of hearts/);assert.doesNotMatch(p.text(),/Pocket aces/);
   const show=p.buttons().find(b=>b.textContent==='Show hand details');assert.ok(show);show.onclick();assert.match(p.text(),/Pocket aces/);
-  p.blur();assert.doesNotMatch(p.text(),/Pocket aces/);assert.match(p.text(),/A♥/);
+  p.blur();assert.doesNotMatch(p.text(),/Pocket aces/);assert.match(p.text(),/A of hearts/);
 });
 
 
 test('room settings conceal private cards and deletion requires a matching confirmation',()=>{
   const p=page(),v={status:'game',you:'a',host:'a',code:'ABC',phase:'turn',hand:1,stage:'preflop',revision:2,actor:'a',pot:3,boards:[[]],players:[{id:'a',name:'A',chips:19,cards:['Ah','Kd']},{id:'b',name:'B',chips:18,cards:[null,null]}],legal:{owed:1,call:1,min:4,max:20,canRaise:true}};
-  p.render(v);p.buttons().find(b=>b.textContent==='⚙').onclick();assert.doesNotMatch(p.text(),/A♥/);
+  p.render(v);p.buttons().find(b=>b.id==='online-settings').onclick();assert.doesNotMatch(p.text(),/A of hearts/);
   p.buttons().find(b=>b.textContent==='Delete room').onclick();assert.equal(p.sent.length,0);assert.match(p.text(),/unfinished hand and its pot/);
   p.buttons().find(b=>b.textContent==='Cancel').onclick();assert.equal(p.sent.length,0);
   p.buttons().find(b=>b.textContent==='Delete room').onclick();
@@ -100,14 +100,14 @@ test('break outcome feedback is readable without opening Settings',()=>{
 
 test('Requests conceal a private hand and browser Back returns without leaving',()=>{
  const p=page(),v={status:'game',you:'a',host:'a',code:'ABC',phase:'turn',hand:1,actor:'a',legal:{owed:1,call:1,min:4,max:100,canRaise:true},stage:'preflop',pot:3,boards:[[]],pending:[],players:[{id:'a',name:'A',chips:99,cards:['Ah','Kd']},{id:'b',name:'B',chips:98,cards:[null,null]}]};
- p.render(v);assert.match(p.text(),/A♥/);p.buttons().find(b=>b.textContent==='View table').onclick();p.buttons().find(b=>b.textContent==='Requests · 0').onclick();
- assert.doesNotMatch(p.text(),/A♥/);p.back();assert.equal(p.buttons().some(b=>b.textContent==='Close requests'),false);assert.doesNotMatch(p.text(),/A♥/);assert.equal(p.sent.length,0);
+ p.render(v);assert.match(p.text(),/A of hearts/);p.buttons().find(b=>b.textContent==='View table').onclick();p.buttons().find(b=>b.textContent==='Requests · 0').onclick();
+ assert.doesNotMatch(p.text(),/A of hearts/);p.back();assert.equal(p.buttons().some(b=>b.textContent==='Close requests'),false);assert.doesNotMatch(p.text(),/A of hearts/);assert.equal(p.sent.length,0);
 });
 
 test('own hole cards stay face down until hole-card dealing finishes',()=>{
  const p=page(),v={status:'game',you:'a',host:'a',code:'ABC',phase:'dealing',hand:1,stage:'dealing',pot:3,boards:[[]],players:[{id:'a',name:'A',chips:99,cards:['Ah','Kd']},{id:'b',name:'B',chips:98,cards:[null,null]}]};
- p.render(v);assert.doesNotMatch(p.text(),/A♥|K♦/);
- p.render({...v,phase:'ready-to-deal',stage:'preflop'});assert.match(p.text(),/A♥/);
+ p.render(v);assert.doesNotMatch(p.text(),/A of hearts|K of diamonds/);
+ p.render({...v,phase:'ready-to-deal',stage:'preflop'});assert.match(p.text(),/A of hearts/);
 });
 test('shared room controls follow the table and precede betting history',()=>{
  const p=page();p.render({status:'game',you:'a',host:'a',code:'ABC',phase:'ready-to-deal',hand:1,stage:'preflop',pot:3,boards:[[]],players:[{id:'a',name:'Alice',chips:99,cards:['Ah','Kd']},{id:'b',name:'Bob',chips:98,cards:[null,null]}],history:[{stage:'preflop',player:0,text:'Small blind 1'}]});
@@ -116,5 +116,5 @@ test('shared room controls follow the table and precede betting history',()=>{
 
  test('the last hole-card flight finishes before the destination reveals',async()=>{
  const p=page(null,false),v={status:'game',you:'a',host:'a',code:'ABC',phase:'ready-to-deal',hand:1,stage:'preflop',pot:3,boards:[[]],event:{kind:'hole'},eventAt:Date.now(),cardDelay:100,players:[{id:'a',name:'A',chips:99,cards:['Ah','Kd']},{id:'b',name:'B',chips:98,cards:[null,null]}]};
- p.render(v);assert.doesNotMatch(p.text(),/A♥|K♦/);await new Promise(r=>setTimeout(r,110));assert.match(p.text(),/A♥/);
+ p.render(v);assert.doesNotMatch(p.text(),/A of hearts|K of diamonds/);await new Promise(r=>setTimeout(r,110));assert.match(p.text(),/A of hearts/);
  });

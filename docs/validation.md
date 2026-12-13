@@ -1,5 +1,14 @@
 # Validation
 
+## Website branding, tutorial, and palette
+
+- All 194 automated tests passed, including the guided practice hand, preference persistence, equity, and real multiplayer requests.
+- The README captures were rendered by the local app at a 390 px browser viewport. The eight-player captures use four saved states from a single deterministic hand, from preflop through the settled showdown.
+- The browser-tab icon was inspected at 16 px and 32 px. The rich share image uses the full heart-and-pocket logo.
+- These captures check rendering at phone width. Physical touch, Wi-Fi behavior, and social-app caching require separate checks.
+
+## Web cleanup history
+
 Local website cleanup, checked 2026-11-16 on `codex/web-cleanup`. This branch has not been pushed or deployed.
 
 ## Automated checks

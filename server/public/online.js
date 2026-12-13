@@ -16,7 +16,7 @@ function markup(tag,value,cls=''){const e=text(tag,'',cls);e.innerHTML=value;ret
 function button(label,action,cls=''){const b=text('button',label,cls);b.type='button';b.onclick=action;return b;}
 function cards(values,cls='hole-cards',idPrefix=''){
   const row=text('div','',cls);
-  values.forEach((c,i)=>row.append(markup('span',c?card(c,'',idPrefix?idPrefix+i:''):`<span ${idPrefix?`id="${idPrefix+i}"`:''} class="card card-back" aria-label="Face-down card">◆</span>`)));
+  values.forEach((c,i)=>row.append(markup('span',c?card(c,'',idPrefix?idPrefix+i:''):`<span ${idPrefix?`id="${idPrefix+i}"`:''} class="card card-back" aria-label="Face-down card"></span>`)));
   return row;
 }
 function clearEffects(){if(typeof FX!=='undefined')FX.clear();flight?.cancel();flight=null;unlockDeal?.();unlockDeal=null;}
@@ -42,7 +42,7 @@ function bet(v,action,amount){
   const all=action==='raise'&&amount===v.legal.max||action==='call'&&v.legal.call===v.players.find(p=>p.id===v.you).chips;
   const title=action==='fold'?'Fold hand?':action==='check'?'Check turn?':all?'Commit all chips?':action==='call'?'Call bet?':v.currentBet?'Raise bet?':'Place bet?';
   const caption=action==='fold'?'Leave this hand. Chips already in the pot stay there.':action==='check'?'Stay in this hand without adding chips. Your turn ends.':action==='call'?`Pay ${v.legal.call} chips to match the bet${all?', using your remaining chips':''}.`:`Pay ${amount-(v.players.find(p=>p.id===v.you).paid||0)} chips now · ${amount} total this round${all?' · All-in':''}.`;
-  ask(title,caption,action==='call'?'Confirm call':action==='check'?'Confirm check':action==='fold'?'Fold hand':all?'All-in':'Confirm '+(v.currentBet?'raise':'bet'),action==='fold'?'danger':all?'confirm-all':action==='raise'?'confirm-raise':'primary',()=>send({type:'bet',roomCode:v.code,action,amount,revision:v.revision,id:Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-')}));
+  ask(title,caption,all?'All-in':action==='call'?'Confirm call':action==='check'?'Confirm check':action==='fold'?'Fold hand':'Confirm '+(v.currentBet?'raise':'bet'),action==='fold'?'danger':all?'confirm-all':action==='raise'?'confirm-raise':action==='call'?'confirm-call':'primary',()=>send({type:'bet',roomCode:v.code,action,amount,revision:v.revision,id:Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-')}));
 }
 function guidance(g){
   const d=text('details','','eq-guidance');d.open=true;d.id='online-guidance';d.append(text('summary','Hand details'));
@@ -53,10 +53,10 @@ function guidance(g){
   d.append(body);return d;
 }
 function header(v){
-  const h=text('div','','game-top screen-head');h.append(markup('div','<span class="pocket-logo header-logo" aria-hidden="true"><span>♥</span><span>♠</span></span><span>Pocket Poker</span>','brand-small brand-home'));
+  const h=text('div','','game-top screen-head');h.append(markup('div',pocketBrand(),'brand-small brand-home'));
   const actions=text('div','','header-actions');
-  if(!['game','lobby'].includes(v.status))actions.append(button('Back',()=>{location.href='/';}));
-  const gear=button('⚙',openSettings,'settings-gear');gear.id='online-settings';gear.setAttribute('aria-label','Settings');gear.disabled=false;actions.append(gear);h.append(actions);return h;
+  if(!['game','lobby'].includes(v.status)){const back=button('Back',()=>{location.href='/';},'back-control');back.innerHTML=uiIcon('back')+'Back';actions.append(back);}
+  const gear=button('',openSettings,'settings-gear');gear.innerHTML=uiIcon('settings');gear.id='online-settings';gear.setAttribute('aria-label','Settings');gear.disabled=false;actions.append(gear);h.append(actions);return h;
 }
 function openSettings(){
   if(confirmation.open)return;
@@ -65,8 +65,20 @@ function openSettings(){
 function settingsFields(){
   const v=lastView,prefs=Preferences.get();settings.replaceChildren();const heading=text('div','','settings-heading');heading.append(text('h2','Settings'),button('Close',()=>closeDialog(settings)));settings.append(heading,text('h3','On this device'));
   function toggle(label,checked,change){const l=text('label','','theme-setting'),input=document.createElement('input');input.type='checkbox';input.setAttribute('role','switch');input.checked=checked;input.onchange=()=>{change(input.checked);document.documentElement.dataset.reducedMotion=String(Preferences.reduced());render(lastView);feedback.textContent=Preferences.error||'';};l.append(text('span',label),input);settings.append(l);}
-  toggle('Dark mode',prefs.dark,value=>Preferences.set('dark',value));toggle('Show seat positions',prefs.positions,value=>Preferences.set('positions',value));toggle('Reduce motion',prefs.motion==='reduced',value=>Preferences.set('motion',value?'reduced':'device'));
-  const tens=text('fieldset','','setting-choices');tens.append(text('legend','Show tens as'));const choices=text('div','','choice-row');for(const value of ['10','T']){const label=text('label'),input=document.createElement('input');input.type='radio';input.name='online-tens';input.value=value;input.checked=prefs.tens===value;input.onchange=()=>{Preferences.set('tens',value);render(lastView);feedback.textContent=Preferences.error||'';};label.append(input,text('span',value));choices.append(label);}tens.append(choices);settings.append(tens,text('p','Your device’s reduced-motion preference is always respected. Shared dealing speed is controlled by the laptop.'));
+  toggle('Dark mode',prefs.dark,value=>Preferences.set('dark',value));toggle('Quote chip amounts',prefs.quoteChips,value=>Preferences.set('quoteChips',value));toggle('Show seat positions',prefs.positions,value=>Preferences.set('positions',value));toggle('Reduce motion',prefs.motion==='reduced',value=>Preferences.set('motion',value?'reduced':'device'));
+  function radioChoices(name,title,options){
+    const fieldset=text('fieldset','','setting-choices'),row=text('div','','choice-row');
+    for(const [value,caption] of options){
+      const label=text('label'),input=document.createElement('input');
+      input.type='radio';input.name='online-'+name;input.value=value;input.checked=prefs[name]===value;
+      input.onchange=()=>{Preferences.set(name,value);if(name==='tens')render(lastView);feedback.textContent=Preferences.error||'';};
+      label.append(input,text('span',caption));row.append(label);
+    }
+    fieldset.append(text('legend',title),row);settings.append(fieldset);
+  }
+  radioChoices('tens','Show tens as',[['10','10'],['T','T']]);
+  radioChoices('suitColors','Suit colors',[['four','Four colors'],['two','Red and black']]);
+  settings.append(text('p','Your device’s reduced-motion preference is always respected. Shared dealing speed is controlled by the laptop.'));
   const feedback=text('p',Preferences.error||'');feedback.setAttribute('role','status');settings.append(feedback);
   if(!['lobby','game','pending'].includes(v.status))return;
   settings.append(text('h3','Room'),text('p',v.code,'room-code'));
@@ -76,7 +88,7 @@ function settingsFields(){
   controls.append(button('Copy invitation',async()=>{try{await navigator.clipboard.writeText(link.textContent);feedback.textContent='Invitation copied.';}catch{feedback.textContent='Copy the invitation address above to share it.';}}));
   if(v.status==='lobby'&&v.host===v.you)controls.append(button('Hand guidance: '+(v.guidance===false?'Off':'On'),()=>send({type:'guidance',enabled:lastView.guidance===false})));
   if(v.status==='game'){controls.append(roomAdministration(v,true));}
-  if(v.status!=='pending')controls.append(button('Leave room',()=>ask('Leave room?',v.status==='game'?(v.config?.format==='casual'?'Your place is released after this hand. Fold when your turn arrives, unless already all-in; your remaining chips leave after settlement.':'Your tournament seat remains reserved. Another player may call clock if you are absent.'):'Leave your seat in this lobby. If you are the last player, the room closes.', 'Leave room','primary',()=>{closeDialog(settings,false);send({type:'leave'});})));settings.append(controls);
+  if(v.status!=='pending')controls.append(button('Leave room',()=>ask('Leave room?',v.status==='game'?(v.config?.format==='casual'?'Your place is released after this hand. Fold when your turn arrives, unless already all-in; your remaining chips leave after settlement.':'Your tournament seat remains reserved. Another player may call clock if you are absent.'):'Leave your seat in this lobby. If you are the last player, the room closes.', 'Leave room','leave-room',()=>{closeDialog(settings,false);send({type:'leave'});})));settings.append(controls);
   if(v.host===v.you){const danger=text('section','','room-danger');danger.append(button('Delete room',()=>ask('Delete room?','This ends the game for everyone. An unfinished hand and its pot will be discarded. This room code will stop working.','Delete room','danger',()=>{closeDialog(settings,false);send({type:'delete-room',roomCode:v.code});}),'danger'));settings.append(danger);}
 }
 function requestButton(v){
@@ -194,7 +206,7 @@ function fillEquity(el,v,p){
 function paintEquity(v){v.players?.forEach((p,i)=>{const el=document.getElementById('online-equity-'+i);if(el)fillEquity(el,v,p);});const label=document.getElementById('online-equity-status');if(label)label.textContent=equityProgress;}
 function boardView(v){
   const board=text('section','','mp-board');board.id='mp-community';board.setAttribute('aria-label','Community cards');
-  const strip=text('div','','pot-strip');strip.append(text('strong','Pot '+v.pot),markup('span',communityMeta(v.boards,v.shared,v.phase==='result'?'complete':v.stage,v.hand,true,(v.smallBlind??1)+'/'+(v.bigBlind??2))));board.append(strip);if(v.config){const level=text('p',tournamentTime(v.config,v.elapsed||0,v.chipSupply||1,v.bigBlind||2),'subtle');level.id='online-level';board.append(level);}
+  const strip=text('div','','pot-strip');strip.append(text('strong','Pot '+chipLabel(v.pot)),markup('span',communityMeta(v.boards,v.shared,v.phase==='result'?'complete':v.stage,v.hand,true,(v.smallBlind??1)+'/'+(v.bigBlind??2))));board.append(strip);if(v.config){const level=text('p',tournamentTime(v.config,v.elapsed||0,v.chipSupply||1,v.bigBlind||2),'subtle');level.id='online-level';board.append(level);}
   v.boards.forEach((b,i)=>{
     const line=text('div','','board-line'),toggle=button('ABC'[i],()=>{collapsedBoards.has(i)?collapsedBoards.delete(i):collapsedBoards.add(i);render(v);},'board-name board-toggle');toggle.append(text('span'));toggle.setAttribute('aria-label','Board '+'ABC'[i]);toggle.setAttribute('aria-expanded',String(!collapsedBoards.has(i)));toggle.setAttribute('aria-controls','online-board-'+i);
     const row=markup('div',Array.from({length:5},(_,j)=>card(b[j],j<v.shared?'shared':'',`mp-board-${i}-${j}`)).join(''),'board-cards');row.id='online-board-'+i;row.hidden=collapsedBoards.has(i);line.append(toggle,row);board.append(line);
@@ -228,12 +240,12 @@ function ownView(v,focused,voting){
   if(v.guidance&&!concealed&&!holeCardsDealing(v))own.append(guidance(v.guidance));
   if(focused){
     const actions=text('div','','action-row betting-actions');
-    function action(label,hint,kind,cls=''){const b=button(label,()=>bet(v,kind),cls);b.dataset.bet=kind;b.append(text('small',hint));return b;}
-    actions.append(action('Fold','Leave this hand','fold'),v.legal.owed?action('Call '+v.legal.call,'Match the current bet','call','primary'):action('Check','Stay without adding chips','check','primary'));own.append(actions);
+    function action(label,kind,cls=''){const b=button(label,()=>bet(v,kind),cls);b.dataset.bet=kind;return b;}
+    actions.append(action('Fold','fold'),v.legal.owed?action('Call '+chipLabel(v.legal.call),'call',v.legal.call===me.chips?'confirm-all':'primary'):action('Check','check','primary'));own.append(actions);
     if(v.legal.canRaise){
       const group=text('div','','raise-slider'),label=text('label','Bet size','visually-hidden'),slider=document.createElement('input');slider.id='online-amount';label.htmlFor=slider.id;slider.type='range';slider.min=v.legal.min;slider.max=v.legal.max;slider.step=1;slider.value=raiseAmount??v.legal.min;slider.setAttribute('aria-label','Bet size');
       const raise=button('',()=>bet(v,'raise',Number(slider.value)));raise.id='raise-action';const selection=text('p','','raise-selection');selection.id='raise-selection';
-      const update=()=>{raiseAmount=Number(slider.value);const all=raiseAmount===v.legal.max;raise.dataset.bet=all?'all':'raise';raise.textContent=(all?'All-in · ':v.currentBet===0?'Bet ':'Raise to ')+raiseAmount;selection.textContent=`Pay ${raiseAmount-(me.paid||0)} chips now · ${raiseAmount} total this round`;slider.setAttribute('aria-valuetext',raiseAmount+' chips total');};slider.oninput=update;update();
+      const update=()=>{raiseAmount=Number(slider.value);const all=raiseAmount===v.legal.max;raise.dataset.bet=all?'all':'raise';raise.textContent=(all?'All-in · ':v.currentBet===0?'Bet ':'Raise to ')+chipLabel(raiseAmount);selection.textContent=`Pay ${raiseAmount-(me.paid||0)} chips now · ${raiseAmount} total this round`;slider.setAttribute('aria-valuetext',raiseAmount+' chips total');};slider.oninput=update;update();
       const labels=text('div','','range-labels');labels.append(text('span','Min '+v.legal.min),text('span','Max '+v.legal.max));group.append(label,slider,labels,raise,selection,text('p','Raise to includes chips you already put in this round.','subtle'));own.append(group);
     }
   }else if(v.phase==='turn')own.append(v.actor===v.you?button('Return to your turn',()=>{viewingTable=false;render(v);},'primary'):text('p','Waiting for '+v.players.find(p=>p.id===v.actor)?.name,'subtle'));
@@ -242,7 +254,7 @@ function ownView(v,focused,voting){
 }
 function tableView(v){
   const visible=v.players.filter(p=>p.seated!==false),table=text('section','',`mp-oval seats-${visible.length} ${visible.length>6?'large-table':''}`);table.setAttribute('aria-label','Clockwise seats');
-  const center=markup('div','<span id="mp-deck" class="card card-back" aria-label="Deck">◆</span>','mp-center');const burns=text('span',String(v.burns??0),'burn-holder');burns.id='mp-burn';burns.setAttribute('aria-label','Burn pile');center.append(burns,text('p',(v.remaining??52)+' in deck'));if(v.button!==undefined&&v.players[v.button]?.seated===false)center.append(text('p','Dealer button · empty seat'));table.append(center);
+  const center=markup('div','<span id="mp-deck" class="card card-back" aria-label="Deck"></span>','mp-center');const burns=text('span',String(v.burns??0),'burn-holder');burns.id='mp-burn';burns.setAttribute('aria-label','Burn pile');center.append(burns,text('p',(v.remaining??52)+' in deck'));if(v.button!==undefined&&v.players[v.button]?.seated===false)center.append(text('p','Dealer button · empty seat'));table.append(center);
   v.players.forEach((p,i)=>{
     const row=text('div','',`mp-seat action-${p.actionColor||'neutral'}${p.folded?' folded':''}${p.id===v.actor?' acting':''}${v.phase==='result'?(p.award?' seat-winner':' seat-loser'):''}`);row.hidden=p.seated===false;row.style.cssText=seatStyle(visible.indexOf(p),visible.length);row.dataset.seatIndex=i;row.setAttribute('aria-label','Seat '+(i+1)+': '+p.name);
     if(p.folded){const marker=text('div','','fold-marker');marker.append(text('strong',p.name),text('span',p.chips+' chips'),text('span','Folded'));row.append(marker);}
@@ -329,9 +341,10 @@ function render(v){
   const gameScroll=text('div','','game-scroll');gameScroll.id='game-scroll';gameScroll.append(header(v),boardView(v));content.append(gameScroll);
   if(focused||voting){const own=ownView(v,focused,voting);own.id='online-turn';content.append(own);own.scrollTop=turnScroll;}
   else{
-    gameScroll.append(progression(v));if(v.phase==='turn'&&v.actor===v.you)gameScroll.append(button('Return to your turn',()=>{viewingTable=false;render(v);},'primary'));
+    if(v.phase!=='result')gameScroll.append(progression(v));
+    if(v.phase==='turn'&&v.actor===v.you)gameScroll.append(button('Return to your turn',()=>{viewingTable=false;render(v);},'primary'));
     gameScroll.append(tableView(v));
-    if(v.phase==='result')gameScroll.append(resultDetails(v));else if(v.phase!=='dealing'&&v.players.find(p=>p.id===v.you)?.cards.length)gameScroll.append(ownView(v,false,false));
+    if(v.phase==='result')gameScroll.append(progression(v),resultDetails(v));else if(v.phase!=='dealing'&&v.players.find(p=>p.id===v.you)?.cards.length)gameScroll.append(ownView(v,false,false));
     if(v.publicCards){const progress=text('p',equityProgress,'equity-status');progress.id='online-equity-status';gameScroll.append(progress,text('p','Hand equity uses public cards only; it does not predict side-pot payouts. ≈ means estimated.','subtle'));if(equityKey){const actions=text('div','','equity-controls');actions.append(button('Cancel equity',()=>{equityGeneration++;equityWorkers.forEach(w=>w.terminate());equityResults=[];equityProgress='Cancelled';paintEquity(v);}),button('Calculate again',()=>{equityKey='';updateEquity(v);paintEquity(v);}));gameScroll.append(actions);}}
     const urgent=text('div');urgent.id='online-urgent';gameScroll.append(urgent,roomAdministration(v));
     if(v.history?.length){const history=text('section','','online-history');history.append(text('h2','Betting history'));let group='';for(const entry of v.history){const next=entry.stage;if(next!==group){history.append(text('h3',next));group=next;}history.append(text('p',v.players[entry.player].name+' · '+entry.text));}gameScroll.append(history);}
@@ -359,7 +372,7 @@ function applyMotion(previous,v){
   if(previous.phase==='dealing'&&v.event&&Date.now()-v.eventAt<Math.max(1500,v.cardDelay*2)&&!Preferences.reduced()){
     const e=v.event,target=document.getElementById(e.kind==='hole'?`mp-hole-${e.player}-${e.index}`:e.kind==='burn'?'mp-burn':`mp-board-${e.board}-${e.index}`),source=document.getElementById('mp-deck');
     if(target&&source){
-      const from=source.getBoundingClientRect(),to=target.getBoundingClientRect(),ghost=markup('span',e.kind==='board'&&e.card?card(e.card):'<span class="card card-back">◆</span>','ghost mp-flight');ghost.setAttribute('aria-hidden','true');Object.assign(ghost.style,{left:from.left+'px',top:from.top+'px'});document.body.append(ghost);
+      const from=source.getBoundingClientRect(),to=target.getBoundingClientRect(),ghost=markup('span',e.kind==='board'&&e.card?card(e.card):'<span class="card card-back"></span>','ghost mp-flight');ghost.setAttribute('aria-hidden','true');Object.assign(ghost.style,{left:from.left+'px',top:from.top+'px'});document.body.append(ghost);
       const animation=ghost.animate([{transform:'translate(0,0) rotate(-12deg)'},{transform:`translate(${to.left-from.left}px,${to.top-from.top}px) rotate(0deg)`}],{duration:Math.min(v.cardDelay*.7,600),easing:FX.dealEase});flight=animation;animation.finished.catch(()=>{}).finally(()=>ghost.remove());
     }
   }
@@ -371,7 +384,7 @@ function applyMotion(previous,v){
     if(v.host===v.you)winner.append(button(v.gameOver?'Return to lobby':'Next hand',()=>send({type:v.gameOver?'lobby':'next-hand'}),'primary'));
     winner.append(button('Review hand',()=>winner.close()));
     FX.winner(winner,{pots:v.pots||[],revealDelay:reveal,showdown:v.publicCards});
-    if(!Preferences.reduced()){const confetti=markup('div',Array.from({length:v.gameOver?48:20},(_,i)=>`<i style="--x:${i*37%100}%;--drift:${(i%7-3)*30}px;--delay:${i%8*.06}s;--spin:${180+i*29}deg;--color:${['#d4a52b','#4169e1','#c42f3d','#288362'][i%4]}"></i>`).join(''),'hand-confetti');document.body.append(confetti);setTimeout(()=>confetti.remove(),3200);}
+    if(!Preferences.reduced()){const confetti=markup('div',Array.from({length:v.gameOver?48:20},(_,i)=>`<i style="--x:${i*37%100}%;--drift:${(i%7-3)*30}px;--delay:${i%8*.06}s;--spin:${180+i*29}deg;--color:${['var(--gold)','var(--raise-fill)','var(--fold-fill)','var(--call-fill)'][i%4]}"></i>`).join(''),'hand-confetti');document.body.append(confetti);setTimeout(()=>confetti.remove(),3200);}
   }
 }
 history.pushState({onlineGuard:true},'',location.href);
@@ -383,7 +396,7 @@ addEventListener('popstate',()=>{
   else if(requests.open)closeRequests();
   else if(settings.open)closeDialog(settings);
   else if(viewingTable){viewingTable=false;concealed=true;render(lastView);}
-  else if(['game','lobby'].includes(lastView?.status)){ask('Leave room?',lastView.status==='game'?'Your seat stays reserved. Blinds and missed turns continue.':'Leave this lobby. The room closes if you are its last player.','Leave room','primary',()=>send({type:'leave'}));}
+  else if(['game','lobby'].includes(lastView?.status)){ask('Leave room?',lastView.status==='game'?'Your seat stays reserved. Blinds and missed turns continue.':'Leave this lobby. The room closes if you are its last player.','Leave room','leave-room',()=>send({type:'leave'}));}
   else{location.href='/';return;}
   history.pushState({onlineGuard:true},'',location.href);
 });

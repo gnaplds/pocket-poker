@@ -4,21 +4,45 @@ Texas Hold’em for **2–10 friends sharing one phone**, with open-card Simulat
 
 [Play Pocket Poker](https://pocket-poker.netlify.app/) · [Play guide](docs/play-guide.md) · [Development and deployment](docs/development.md)
 
-![Pocket Poker home screen with Continue game, New game, and Study](docs/images/home-screen.png)
+![Pocket Poker share image with a heart-marked phone in a green pocket](web/brand/share.png)
 
 ## Play and study
 
 Pass & Play, Simulation, and the Equity calculator each support 2–10 players.
 
-- **Pass & Play (local branch):** choose 100/300/500/700/1000 starting chips and Casual or Tournament. Casual keeps 1/2 blinds and allows chip additions and late entry between hands; Tournament doubles blinds at 5/10/15-minute levels. Both retain private Peek, betting confirmations, side pots, rotating positions, saved games, and 1–3 runout voting (the lowest choice wins). Results offer Next hand or a same-group Rematch.
+- **Pass & Play:** choose 100/300/500/700/1000 starting chips and Casual or Tournament. Casual keeps 1/2 blinds and allows chip additions and late entry between hands; Tournament doubles blinds at 5/10/15-minute levels. Both retain private Peek, betting confirmations, side pots, rotating positions, saved games, and 1–3 runout voting (the lowest choice wins). Results offer Next hand or a same-group Rematch.
 - **Simulation:** visible hole cards, independent 20-chip deals, manual betting for every seat, street pauses, replay of the same deck, and optional per-card Study Tools.
 - **Equity calculator:** enter two known cards for each player and one community board. Preflop uses 20,000 sampled boards; postflop enumerates every possible remaining board.
+
+**Study → Learn to play** guides beginners through one practice hand and explains each action beside the highlighted control. Practice keeps saved games separate.
 
 **Hand rankings** lists hands from royal flush to high card. Five-card examples stay visible in a compact list; tap each entry to expand its explanation and tie rules.
 
 Simulation and public all-in multiplayer seats show equity bars, with separate A/B/C bars for up to three runouts. The calculator shows bars beside each hand. Percentages remain readable: red → amber → green shows absolute equity; zero has an empty gray bar. Estimates use ≈. Equity includes split-pot shares and does not predict actual side-pot payouts.
 
 Shuffle preparation, card dealing, showdown reveals, winning-card emphasis, and ordered chip collection give feedback without controlling payouts. Dealing blocks scrolling and taps until the next pause. Reduced motion skips decorative travel and pulses; private Peek always reveals and conceals immediately.
+
+## Pocket Poker on a phone
+
+| Home | Study |
+| --- | --- |
+| <img src="docs/images/home-screen.png" width="280" alt="Home with Continue game, New game, and Study"> | <img src="docs/images/study-screen.png" width="280" alt="Study with Learn to play, Simulation, Equity calculator, and Hand rankings"> |
+
+| Simulation | Equity calculator |
+| --- | --- |
+| <img src="docs/images/simulation-screen.png" width="280" alt="Four-player Simulation with a flop, visible hole cards, and hand equity"> | <img src="docs/images/equity-screen.png" width="280" alt="Equity calculator comparing two hands on the flop"> |
+
+### One eight-player Pass & Play hand
+
+These four views follow the same sample hand. Hole cards stay hidden during betting. At showdown, only players still in the hand reveal theirs.
+
+| Preflop | Flop |
+| --- | --- |
+| <img src="docs/images/eight-player-preflop.png" width="280" alt="Eight seats after preflop betting, ready to deal the flop"> | <img src="docs/images/eight-player-flop.png" width="280" alt="The same eight-player table after flop betting, with three community cards"> |
+
+| Turn | Showdown |
+| --- | --- |
+| <img src="docs/images/eight-player-turn.png" width="280" alt="Four community cards and two folded players at the turn"> | <img src="docs/images/eight-player-showdown.png" width="280" alt="All five community cards, eligible hands, and the winner at showdown"> |
 
 ## Run locally
 
@@ -42,6 +66,7 @@ Run `npm ci` once with Node.js 26+, then `npm start`. Open the printed laptop ad
 | `/new-game` | Player names and game settings |
 | `/play` | Current local Pass & Play game |
 | `/study` | Study-mode menu |
+| `/tutorial` | Guided practice hand |
 | `/simulation` | Open-card Simulation |
 | `/equity` | Manual Equity calculator |
 | `/hand-rankings` | Visible card examples with expandable explanations |
@@ -51,7 +76,9 @@ The offline routes open screens, not shared games. Online invitations include a 
 
 ## Settings
 
-On Home, the settings gear sits beside **Study**. Dark mode is the first device setting. It starts off, remembers your choice in this browser, and applies instantly across screens while keeping cream card faces. Use the gear to choose 10 or T notation, show or hide seat-position labels, toggle reduced motion, and adjust dealing speed with a slider across modes. Peek and guidance changes apply to the current multiplayer game; elsewhere they set defaults for new games. Defaults are 10 notation, Follow device for motion, and 1× dealing speed. Speed options range from 0.5× to 4× and keep readiness pauses. Changes apply immediately and save on this device; a warning appears if saving fails.
+On Home, the settings gear sits beside **Study**. Dark mode is the first device setting. It starts off, remembers your choice in this browser, and applies instantly across screens while keeping cream card faces. Use the gear to choose 10 or T notation, four-color or traditional red-and-black suits, quote chip amounts, show or hide seat-position labels, toggle reduced motion, and adjust dealing speed with a slider across modes. Peek and guidance changes apply to the current multiplayer game; elsewhere they set defaults for new games. Card suits default to four colors. Other defaults are 10 notation, Follow device for motion, and 1× dealing speed. Speed options range from 0.5× to 4× and keep readiness pauses. Changes apply immediately and save on this device; a warning appears if saving fails.
+
+Card ink stays the same in both themes. Betting controls, seat markers, and confirmation dialogs share the same colors for each action. Cancel and Leave room use neutral outlines.
 
 Settings hides private cards and keeps Save & Leave inside the panel. Close, Escape, or in-app browser Back dismisses the panel first. Closing normally returns to the same turn with cards concealed.
 
@@ -71,7 +98,7 @@ The website uses plain HTML, CSS, JavaScript, and a locally hosted Inter font. O
 node --test --test-isolation=none tests/*.test.cjs
 ```
 
-Use Node.js 26 or later. The latest local run passed 190 tests covering poker rules, privacy, saves, workers, equity, motion boundaries, navigation, and real multiplayer requests. Browser and real-phone checks remain separate; see [validation](docs/validation.md).
+Use Node.js 26 or later. The latest local run passed 194 tests covering poker rules, privacy, saves, workers, equity, motion boundaries, navigation, and real multiplayer requests. Browser and real-phone checks remain separate; see [validation](docs/validation.md).
 
 | Path | Purpose |
 | --- | --- |

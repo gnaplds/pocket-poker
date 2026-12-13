@@ -96,7 +96,7 @@ function simulationOutcome(i){
 }
 function winningCards(hole,board,key){
  const guide=Poker.guide(hole,board);
- return `<div data-winning-hand="${key}"><small class="winning-caption">Winning five · thick borders define the hand</small><div class="guide-cards">${guide.cards.map(c=>`<div class="guide-card">${card(c.card,c.defining?'small-card defining':'small-card')}<small>${safe(c.role)}</small></div>`).join('')}</div></div>`;
+ return `<div data-winning-hand="${key}"><small class="winning-caption">Winning five</small><div class="guide-cards">${guide.cards.map(c=>`<div class="guide-card">${card(c.card,c.defining?'small-card defining':'small-card')}<small>${safe(c.role)}</small></div>`).join('')}</div></div>`;
 }
 function winsBoard(s,i,j){return s.stage==='complete'&&!s.betting?.folded[i]&&(s.betting?Poker.potResults(s)?.some(p=>p.shares[j]?.winners.includes(i)):activeResult(s.boards[j])?.winners.includes(i));}
 function resultsHTML(){
@@ -108,7 +108,7 @@ function celebrateSimulation(){
   const winners=state.betting?state.betting.awards.flatMap((v,i)=>v?[i]:[]):[...new Set(state.boards.flatMap(b=>activeResult(b).winners))];
   $('sim-winner-summary').innerHTML='<p>'+winners.map(i=>safe(name(i))).join(' &amp; ')+(winners.length===1?' wins':' share the wins')+'</p>'+state.boards.map((_,j)=>simBoardVerdict(j)?'<h3>Board '+('ABC'[j])+'</h3>'+simBoardVerdict(j):'').join('');
   FX.winner($('sim-winner'),{mode:'sim',pots:state.betting?Poker.potResults(state):[],showdown:!state.betting||state.betting.folded.filter(f=>!f).length>1});
-  if(!Preferences.reduced())$('sim-celebration').innerHTML=`<div class="hand-confetti" aria-hidden="true">${Array.from({length:36},(_,i)=>`<i style="--x:${i*37%100}%;--drift:${(i%7-3)*30}px;--delay:${i%8*.06}s;--spin:${180+i*29}deg;--color:${['#d4a52b','#4169e1','#c42f3d','#288362'][i%4]}"></i>`).join('')}</div>`;
+  if(!Preferences.reduced())$('sim-celebration').innerHTML=`<div class="hand-confetti" aria-hidden="true">${Array.from({length:36},(_,i)=>`<i style="--x:${i*37%100}%;--drift:${(i%7-3)*30}px;--delay:${i%8*.06}s;--spin:${180+i*29}deg;--color:${['var(--gold)','var(--raise-fill)','var(--fold-fill)','var(--call-fill)'][i%4]}"></i>`).join('')}</div>`;
 }
 $('sim-winner-close').onclick=()=>{$('sim-winner').close();$('sim-celebration').innerHTML='';$('shuffle').focus();};
 
@@ -116,7 +116,7 @@ function render() {
   $('players').dataset.count=String(state.players);
   $('simulation').dataset.reduced=String(Preferences.reduced());$('sim-winner').style.animation=Preferences.reduced()?'none':'';
   $('notice').textContent=notice;
-  $('sim-pot').textContent=state.betting?'Pot '+state.betting.pot:'Deal-only mode';
+  $('sim-pot').textContent=state.betting?'Pot '+chipLabel(state.betting.pot):'Deal-only mode';
   $('stage').innerHTML=communityMeta(state.boards,state.shared,state.stage,null,!!state.betting);
   $('boards').innerHTML=state.boards.map((b,j)=>`<div class="board-line"><div class="board-name">${'ABC'[j]}</div><div class="board-cards">${Array.from({length:5},(_,i)=>card(b[i],i<state.shared?'shared':'',`board-${j}-${i}`)).join('')}</div></div>${simBoardVerdict(j)}`).join('');
   const allResults=state.boards.map(activeResult);
@@ -230,22 +230,22 @@ function renderBetting() {
   if(b?.settled)body+=`<p>${b.awards.flatMap((v,i)=>v?[`${safe(name(i))} receives ${v} chips`]:[]).join(' · ')}.</p><p class="minor">New deal resets every stack to 20.</p>`;
   else if(b?.actor!==null&&b?.actor!==undefined){
     const i=b.actor,l=Poker.legal(state);
-    body+=`<h2>${safe(name(i))} · ${Poker.positions(state.players)[i]}</h2><p>${b.stacks[i]} chips left · ${l.owed?l.call+' to call':'Nothing to call'}</p><div class="action-row betting-actions"><button id="fold">Fold</button><button id="call-check" class="primary">${l.owed?'Call '+l.call:'Check'}</button></div><div class="raise-slider"><label class="visually-hidden" for="raise-to">Bet size</label><input id="raise-to" type="range" min="${l.min}" max="${l.max}" step="1" value="${l.min}" aria-describedby="sim-raise-selection" ${l.canRaise&&l.min<l.max?'':'disabled'}><div class="range-labels"><span>Min · ${l.min}</span><span>Max · ${l.max}</span></div><button id="raise" ${l.canRaise?'':'disabled'}>Raise</button></div><p id="sim-raise-selection" class="minor"></p>`;
+    body+=`<h2>${safe(name(i))} · ${Poker.positions(state.players)[i]}</h2><p>${b.stacks[i]} chips left · ${l.owed?l.call+' to call':'Nothing to call'}</p><div class="action-row betting-actions"><button id="fold" data-bet="fold">Fold</button><button id="call-check" data-bet="${l.owed?'call':'check'}" class="${l.owed&&l.call===b.stacks[i]?'confirm-all':'primary'}">${l.owed?'Call '+chipLabel(l.call):'Check'}</button></div><div class="raise-slider"><label class="visually-hidden" for="raise-to">Bet size</label><input id="raise-to" type="range" min="${l.min}" max="${l.max}" step="1" value="${l.min}" aria-describedby="sim-raise-selection" ${l.canRaise&&l.min<l.max?'':'disabled'}><div class="range-labels"><span>Min · ${l.min}</span><span>Max · ${l.max}</span></div><button id="raise" ${l.canRaise?'':'disabled'}>Raise</button></div><p id="sim-raise-selection" class="minor"></p>`;
   }
   body+='<div class="action-row"><button id="sim-pause">'+(simPaused?'Resume simulation':'Pause simulation')+'</button></div>';
   $('betting-panel').innerHTML=body;
   $('sim-pause').onclick=()=>{simPaused=!simPaused;playing=false;playbackId++;render();};
   if(b?.actor!==null&&b?.actor!==undefined){
     const l=Poker.legal(state),i=b.actor;
-    const update=()=>{const value=Number($('raise-to').value),all=value===l.max;$('raise').textContent=all?'All-in '+b.stacks[i]:(b.currentBet?'Raise to ':'Bet ')+value;$('raise').dataset.bet=all?'all':'raise';$('sim-raise-selection').innerHTML='<strong>Pay '+(value-b.paid[i])+' chips now</strong><span>'+value+' total this round</span>'; $('raise-to').setAttribute('aria-valuetext','Pay '+(value-b.paid[i])+' chips now; '+value+' total this round');};
+    const update=()=>{const value=Number($('raise-to').value),all=value===l.max;$('raise').textContent=all?'All-in '+chipLabel(b.stacks[i]):(b.currentBet?'Raise to ':'Bet ')+chipLabel(value);$('raise').dataset.bet=all?'all':'raise';$('sim-raise-selection').innerHTML='<strong>Pay '+(value-b.paid[i])+' chips now</strong><span>'+value+' total this round</span>'; $('raise-to').setAttribute('aria-valuetext','Pay '+(value-b.paid[i])+' chips now; '+value+' total this round');};
     $('raise-to').oninput=update;update();
-    const ask=(action,amount)=>simConfirm(()=>wager(action,amount),name(i)+': '+(action==='raise'?($('raise').textContent+'?'):action==='call'?'Call '+l.call+' chips?':action==='fold'?'Fold this hand?':'Check without adding chips?'),null,action==='fold'?'Fold hand':action==='call'&&l.call===b.stacks[i]||action==='raise'&&amount===l.max?'Go all-in · '+b.stacks[i]+' chips':action==='call'?'Call '+l.call+' chips':action==='raise'?$('raise').textContent+' chips':'Check');
+    const ask=(action,amount)=>simConfirm(()=>wager(action,amount),name(i)+': '+(action==='raise'?($('raise').textContent+'?'):action==='call'?'Call '+chipLabel(l.call)+' chips?':action==='fold'?'Fold this hand?':'Check without adding chips?'),null,action==='fold'?'Fold hand':action==='call'&&l.call===b.stacks[i]||action==='raise'&&amount===l.max?'Go all-in · '+chipLabel(b.stacks[i])+' chips':action==='call'?'Call '+chipLabel(l.call)+' chips':action==='raise'?$('raise').textContent+' chips':'Check');
     $('fold').onclick=()=>ask('fold');$('call-check').onclick=()=>ask(l.owed?'call':'check');$('raise').onclick=()=>ask('raise',Number($('raise-to').value));
     for(const id of ['fold','call-check','raise','raise-to'])if(simPaused||busy||playing||guideBusy)$(id).disabled=true;
     $('raise').disabled=simPaused||busy||playing||guideBusy||!l.canRaise;
   }
 }
-function simConfirm(action,text,onCancel,label){simPending=action;simPendingCancel=onCancel;$('sim-confirm-yes').textContent=label;$('sim-confirm-yes').className=/^(Fold|Replace)/.test(label)?'danger':label.startsWith('Go all-in')?'confirm-all':/^(Raise|Bet)/.test(label)?'confirm-raise':'primary';$('sim-confirm-title').textContent=label==='Replace deal'?'Replace deal?':label==='Fold hand'?'Fold hand?':label==='Check'?'Check turn?':label.startsWith('Go all-in')?'Commit all chips?':label.startsWith('Call')?'Call bet?':label.startsWith('Raise')?'Raise bet?':'Place bet?';$('sim-confirm-text').textContent=text.replace(/\?$/,'.')+(label==='Fold hand'?' Committed chips stay in the pot; this player leaves the hand.':label==='Replace deal'?'':' This ends the player’s turn.');$('sim-confirm').showModal();}
+function simConfirm(action,text,onCancel,label){simPending=action;simPendingCancel=onCancel;$('sim-confirm-yes').textContent=label;$('sim-confirm-yes').className=/^(Fold|Replace)/.test(label)?'danger':label.startsWith('Go all-in')?'confirm-all':/^(Raise|Bet)/.test(label)?'confirm-raise':label.startsWith('Call')?'confirm-call':'primary';$('sim-confirm-title').textContent=label==='Replace deal'?'Replace deal?':label==='Fold hand'?'Fold hand?':label==='Check'?'Check turn?':label.startsWith('Go all-in')?'Commit all chips?':label.startsWith('Call')?'Call bet?':label.startsWith('Raise')?'Raise bet?':'Place bet?';$('sim-confirm-text').textContent=text.replace(/\?$/,'.')+(label==='Fold hand'?' Committed chips stay in the pot; this player leaves the hand.':label==='Replace deal'?'':' This ends the player’s turn.');$('sim-confirm').showModal();}
 function cancelSimConfirm(){const cancel=simPendingCancel;simPending=null;simPendingCancel=null;$('sim-confirm').close();cancel?.();}
 $('sim-confirm-no').onclick=cancelSimConfirm;
 $('sim-confirm').oncancel=cancelSimConfirm;

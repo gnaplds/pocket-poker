@@ -36,7 +36,7 @@ Scripts remain classic scripts loaded in document order. Shared globals are inte
 
 ## Routes and saves
 
-Routes select screens: `/`, `/new-game`, `/play`, `/study`, `/simulation`, `/equity`, and `/hand-rankings`. Trailing slashes normalize in the client. Browser history stores a route index, not cards or player data. Back/Forward runs the same cleanup as screen navigation: hide private cards, stop dealing, close dialogs, and cancel obsolete workers.
+Routes select screens: `/`, `/new-game`, `/play`, `/study`, `/tutorial`, `/simulation`, `/equity`, and `/hand-rankings`. Trailing slashes normalize in the client. Browser history stores a route index, not cards or player data. Back/Forward runs the same cleanup as screen navigation: hide private cards, stop dealing, close dialogs, and cancel obsolete workers.
 
 Within this document, leaving Pass & Play requires Save & Leave confirmation. Cancelling Back restores the current history entry without creating a new one. Browser navigation out of the document, reload, and closing a tab rely on automatic saving and lifecycle cleanup rather than a guaranteed custom dialog.
 
@@ -56,7 +56,7 @@ The JavaScript suite covers rules, UI event wiring, actual worker evaluation, pr
 1. Import `gnaplds/pocket-poker` with production branch `main`.
 2. Leave base directory and build command empty. Publish **web**; this is also set in `netlify.toml`.
 3. Review a branch locally before an approved push/merge to `main`.
-4. After deployment, verify `/`, a refreshed `/simulation`, `/equity`, `/play`, the old entry redirect, and missing asset behavior.
+4. After deployment, verify `/`, a refreshed `/simulation`, `/equity`, `/play`, the old entry redirect, and missing asset behavior. Check that the homepage points to the current browser icon and the 1200 × 630 image at `/brand/share.png`.
 
 The legacy `/dealing-prototype.html` redirects to `/`. Missing files under `/scripts/`, `/styles/`, and `/fonts/` receive a 404 instead of app HTML. Other unknown paths load the app's Page not found view through the SPA fallback (HTTP 200). Existing static files take priority. These rules follow Netlify's [rewrite guidance](https://docs.netlify.com/manage/routing/redirects/rewrites-proxies/) and [redirect options](https://docs.netlify.com/manage/routing/redirects/redirect-options/).
 
