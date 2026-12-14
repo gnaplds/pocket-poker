@@ -50,7 +50,7 @@
 .hand-guidance{width:100%;min-width:0;border-top:1px solid #d6ddcf;padding-top:12px;margin:8px 0 16px;overflow-anchor:none}.hand-guidance h3{font-size:16px;margin:0 0 6px}.hand-guidance h4{font-size:14px;margin:12px 0 5px}.hand-guidance p{font-size:13px;margin:4px 0 10px}.guide-cards{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.guide-card{display:flex;flex-direction:column;align-items:center;gap:4px;width:44px;text-align:center}.guide-card .card{width:40px;height:55px;font-size:24px;line-height:1}.guide-card .card .suit{font-size:24px}.guide-card small{font-size:10px;line-height:1.2;color:#465d4c}.guide-card .defining{outline:2px solid var(--gold-edge);outline-offset:1px}.guide-source{font-weight:600}.draw-guide{border-left:3px solid #a7ba9a;padding-left:10px;margin:10px 0}.guide-missing{display:block;font-size:12px;margin:5px 0}.hand-summary .hand-guidance{margin-top:0}.hand-summary .guide-card .card{width:36px;height:49px;font-size:21px}.hand-summary .guide-card .card .suit{font-size:21px}#private-guidance{overflow-anchor:none}
 .pocket-app [data-command="hide"]{background:#64707c;border-color:#64707c;color:#fff}
 .pocket-app [data-command="hide"]:hover:not(:disabled){background:#505c68}
-.result-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.result-heading #hand-result-title{margin:0;min-width:0}.turn-box .result-heading .primary{min-width:0;flex-shrink:0}.player-result{border:1px solid #c9d3c0;border-radius:12px;margin:14px 0;padding:12px}.player-result summary{cursor:pointer;min-height:44px;padding:8px 0}.player-result summary strong{margin-right:12px}.player-result summary span{font-size:12px;color:#586c60}.player-result .hole-cards{justify-content:flex-start;margin-top:8px}.player-result .hand-guidance{margin-bottom:4px}.hand-confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:1000}.hand-confetti i{position:absolute;top:-20px;left:var(--x);width:9px;height:15px;background:var(--color);animation:hand-celebration 2.6s var(--delay) ease-out both}
+.result-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.result-heading #hand-result-title{margin:0;min-width:0}.turn-box .result-heading .primary{min-width:0;flex-shrink:0}.player-result{border:1px solid #c9d3c0;border-radius:12px;margin:14px 0;padding:12px}.player-result summary{cursor:pointer;min-height:44px;padding:8px 0}.player-result summary strong{margin-right:12px}.player-result summary .result-outcome{font-size:12px;color:#586c60}.player-result .hole-cards{justify-content:flex-start;margin-top:8px}.player-result .hand-guidance{margin-bottom:4px}.hand-confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:1000}.hand-confetti i{position:absolute;top:-20px;left:var(--x);width:9px;height:15px;background:var(--color);animation:hand-celebration 2.6s var(--delay) ease-out both}
 @keyframes hand-celebration{0%{transform:translate(0,-20px) rotate(0);opacity:0}10%{opacity:1}80%{opacity:1}100%{transform:translate(var(--drift),105vh) rotate(var(--spin));opacity:0}}@media(prefers-reduced-motion:reduce){.hand-confetti{display:none}}
 .raise-slider{margin-top:18px}.raise-slider label{display:block;font-size:14px;font-weight:650}.raise-slider input[type=range]{display:block;width:100%;height:44px;margin:0;accent-color:var(--raise-fill);cursor:pointer}.range-labels{display:flex;justify-content:space-between;font-size:11px;gap:4px}.betting-actions{flex-wrap:nowrap}.turn-box .betting-actions button{flex:1;min-width:0}.turn-box .betting-actions button,.raise-slider #raise-action{width:100%;min-height:54px;font-size:18px}.raise-slider #raise-selection{min-height:40px;margin:10px 0 6px}.raise-slider input:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .winner-dialog{width:min(380px,90vw);max-height:85svh;overflow:auto;padding:26px;border:2px solid var(--gold-edge);border-radius:20px;background:#fffdf4;color:#173c32;text-align:center;box-shadow:0 16px 70px #0004}.winner-dialog::backdrop{background:#102c26a8}.winner-dialog[open]{animation:winner-arrival .45s ease-out}.winner-dialog h2{font:700 27px/1.2 var(--font-ui);overflow-wrap:anywhere}#winner-summary,#sim-winner-summary{overflow-wrap:anywhere}.winner-dialog button{width:100%;min-height:48px}.winner-dialog .board-verdict{background:#fff3c9;color:#263e2f;text-align:left;overflow-wrap:anywhere}.winner-dialog h3{font-size:14px;margin:16px 0 6px}.winner-emblem{font-size:48px;color:var(--all-border)}.mp-board .board-verdict{margin:8px 0 0;background:#fff3c9;color:#263e2f;font-size:12px;overflow-wrap:anywhere}.history-round{margin:10px 0 0 10px}.history-round p{font-size:12px;color:#607467}
@@ -119,9 +119,6 @@ button:active:not(:disabled){filter:brightness(.94)}
 .player-result{border:0;border-top:1px solid var(--line);border-radius:0;padding:12px 0;margin:0}
 .player-result summary{font-size:15px}.result-heading{align-items:center}.pocket-app .result-heading h2{font-size:22px}
 dialog{font-family:var(--font-ui)}
-#rematch-dialog{width:min(380px,calc(100vw - 32px));border:1px solid #9bb090;border-radius:20px;padding:24px;color:var(--ink);background:var(--surface)}
-#rematch-dialog::backdrop{background:#173c3270}
-#rematch-dialog h2{font-size:24px;letter-spacing:-.04em;line-height:1.2}#rematch-dialog p{font-size:14px}
 dialog[open],.winner-dialog[open]{animation:dialog-arrival var(--dialog-time) var(--ui-ease)}
 .winner-dialog{border:1px solid var(--all-border);padding:28px 24px}.winner-dialog .winner-emblem{width:64px;height:64px;border-radius:50%;margin:0 auto 18px;background:#f6e8af;font-size:38px;line-height:64px}
 .winner-dialog h2{font-weight:800;letter-spacing:-.045em;line-height:1.15;margin:0 0 16px}.winner-dialog p{font-size:14px;margin:8px 0}
@@ -169,9 +166,9 @@ body[data-effects="false"] .winning-caption{display:none}
 :root[data-theme="dark"]{color-scheme:dark;--paper:#101a17;--ink:#edf3ed;--muted:#b0c2b6;--line:#7b9381;--green:color-mix(in srgb,var(--ink) 62%,var(--call-fill));--red:color-mix(in srgb,var(--ink) 60%,var(--fold-fill));--felt:var(--forest)}
 html[data-theme="dark"] .pocket-app{color:var(--ink)}
 html[data-theme="dark"] :is(button,select,input,.panel,.ranking-entry,.eq-player,.turn-box,.notice,.tag){background:var(--control);color:var(--ink);border-color:var(--line)}
-html[data-theme="dark"] :is(dialog,#settings-panel,#equity-picker,#equity-confirm,#sim-confirm,#rematch-dialog){background:#1b2923;color:var(--ink);border-color:var(--line)}
+html[data-theme="dark"] :is(dialog,#settings-panel,#equity-picker,#equity-confirm,#sim-confirm){background:#1b2923;color:var(--ink);border-color:var(--line)}
 html[data-theme="dark"] #settings-panel select{background:#26392f;color:var(--ink);border-color:var(--line)}
-html[data-theme="dark"] :is(.subtle,.minor,.opening p,.mode-list small,.study-guide p,.privacy-note,.setup-names label,.ranking-number,.history-round p,#simulation .player-result summary span,.game-top small,.mp-seat small,#simulation .seat-position,.result-outcome){color:var(--muted)}
+html[data-theme="dark"] :is(.subtle,.minor,.opening p,.mode-list small,.study-guide p,.privacy-note,.setup-names label,.ranking-number,.history-round p,#simulation .player-result summary .result-outcome,.game-top small,.mp-seat small,#simulation .seat-position,.result-outcome){color:var(--muted)}
 
 
 
@@ -196,7 +193,7 @@ html[data-theme="dark"] .eq-picker-suit [aria-pressed="true"]{outline-color:var(
 html[data-theme="dark"] :is(.tabs button[aria-selected="true"],.dock){background:#263d30;color:var(--ink)}
 /* Color changes are immediate, including when returning to light mode. */
 button{transition:none}
-html[data-theme="dark"] :is([data-command="hide"],#simulation #sim-pause){background:#52616d;color:#fff;border-color:#9baab7}
+html[data-theme="dark"] #simulation #sim-pause{background:#52616d;color:#fff;border-color:#9baab7}
 html[data-theme="dark"] :is(.save-warning,#settings-status:not(:empty),#sim-preferences-status:not(:empty)){background:#44391b;color:#ffe6a3;border-color:var(--all-border)}
 
 html[data-theme="dark"] .theme-setting input:checked{background:var(--forest);border-color:var(--control-edge)}
@@ -306,7 +303,7 @@ html .game-screen .mp-seat.acting,html #simulation .players .seat.acting{outline
 .mp-seat .seat-note:not(:empty)::before,.seat-action::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--seat-marker);margin-right:5px;vertical-align:1px}
 html:root[data-theme] :is(.game-screen,#simulation) .mp-seat[class]:is(.folded,.out,.seat-loser){color:var(--seat-muted);box-shadow:none}
 html .game-screen .mp-seat small,html #simulation .seat-position{color:inherit}
-html[data-theme="dark"] :is(dialog,#settings-panel,#equity-picker,#equity-confirm,#sim-confirm,#rematch-dialog,.game-active .turn-box,.panel,.ranking-entry,.eq-player,.notice,.tag){background:var(--surface)}
+html[data-theme="dark"] :is(dialog,#settings-panel,#equity-picker,#equity-confirm,#sim-confirm,.game-active .turn-box,.panel,.ranking-entry,.eq-player,.notice,.tag){background:var(--surface)}
 html[data-theme="dark"] :is(#settings-panel select,.peek-control,input,select){background:var(--control)}
 
 /* Stable seat defaults; action markers and finished states override only their role. */
@@ -427,8 +424,6 @@ html[data-theme] .mp-board .board-toggle:focus-visible{outline:2px solid #fffcef
 .game-rules{border:0;padding:0;gap:8px;margin-block:20px}
 .game-rules .choice-row{display:flex;flex-wrap:wrap;gap:8px}.game-rules .choice-row label{flex:1;min-height:44px}
 .game-rules .setting-choices{margin:12px 0 0}.game-rules p{font-weight:400}.game-rules output{font-variant-numeric:tabular-nums}
-.local-player-management{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:16px 0;border-bottom:1px solid var(--line)}
-.local-player-management strong{grid-column:1/-1;overflow-wrap:anywhere}.local-player-management button{min-height:44px}
 .game-rules .setting-choices{border:0;padding:0;min-width:0}
 .game-rules .setting-choices legend{padding:0;margin-bottom:8px;font-size:14px;line-height:1.4}
 .game-rules .choice-row label{position:relative;display:flex;align-items:center;justify-content:center;padding:10px 16px;border:1px solid var(--line);border-radius:var(--button-radius);background:var(--paper);cursor:pointer;font-size:15px;line-height:1.4}
@@ -446,7 +441,7 @@ html .game-screen .mp-seat.acting,html #simulation .players .seat.acting{outline
 
 .tutorial-offer{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:2px 0 12px}
 .tutorial-offer #dismiss-tutorial{background:transparent;border-color:transparent}
-.tutorial{position:relative;isolation:isolate;--tutorial-card-time:200ms;--tutorial-card-ease:cubic-bezier(.32,.72,0,1)}
+.tutorial{position:relative;isolation:isolate;}
 .tutorial-top{position:sticky;top:0;z-index:2;background:var(--paper);padding:8px 0;gap:8px}
 .tutorial-top #tutorial-exit{flex:none}
 .tutorial-layout .mp-board{position:static;margin:0;border-radius:12px;padding:12px}
@@ -466,18 +461,11 @@ html .game-screen .mp-seat.acting,html #simulation .players .seat.acting{outline
 .tutorial-coach p:last-child{margin-bottom:0}
 .tutorial-coach .tutorial-award{font-weight:700;margin:0 0 12px}
 .tutorial-coach .action-row{flex-wrap:wrap}
-#tutorial-spotlight{position:fixed;z-index:1;pointer-events:none;border-radius:14px;box-shadow:0 0 0 150vmax #0008,inset 0 0 0 2px var(--accent)}
+#tutorial-spotlight{position:fixed;z-index:1;pointer-events:none;border-radius:14px;transform-origin:0 0;box-shadow:0 0 0 1600vmax oklch(12% .02 158 / .63),inset 0 0 0 2px var(--action-gold)}
 #tutorial-best .guide-cards{gap:4px}
 #tutorial-best .guide-card{min-width:0}
 #tutorial-best .guide-card .card{width:clamp(34px,11vw,44px)}
 .tutorial-opponent{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:14px}
-.tutorial-land{animation:tutorial-land var(--tutorial-card-time) var(--tutorial-card-ease)}
-@keyframes tutorial-land{from{transform:translateY(-6px)}to{transform:none}}
-@media(min-width:800px){
-  .tutorial{max-width:840px;--tutorial-coach-width:270px}
-  .tutorial-layout{width:calc(100% - var(--tutorial-coach-width) - 24px)}
-  .tutorial-coach{position:absolute;top:var(--tutorial-coach-top);inset-inline-end:16px;width:var(--tutorial-coach-width);margin:0}
-}
 .tutorial-coach h2:focus{outline:none}
 
 /* Suit ink stays the same on cream in both themes. */

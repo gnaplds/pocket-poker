@@ -8,7 +8,7 @@ let rulesOpen=false,rulesChanged=false,requestsKey='',entryName='',entryCode=new
 let confirmationReturn=null;
 const key='pocket-poker-lan-guest-v1';
 let token,lastView,concealed=false,viewingTable=false,turnKey='',clock,leaving=false,returnOffer=false,raiseAmount=null,dialogCommand=null,unlockDeal=null,flight=null,catchingUp=true,pageActive=true;
-const collapsedBoards=new Set();
+const collapsedBoards=boardDisclosure();
 try{token=localStorage.getItem(key);}catch{error.textContent='Storage unavailable. Reloading may lose your seat.';}
 const socket=io({auth:{token},transports:['websocket'],autoConnect:false});
 function text(tag,value='',cls=''){const e=document.createElement(tag);e.textContent=value;if(cls)e.className=cls;return e;}
@@ -41,8 +41,10 @@ function send(command){
 function bet(v,action,amount){
   const all=action==='raise'&&amount===v.legal.max||action==='call'&&v.legal.call===v.players.find(p=>p.id===v.you).chips;
   const title=action==='fold'?'Fold hand?':action==='check'?'Check turn?':all?'Commit all chips?':action==='call'?'Call bet?':v.currentBet?'Raise bet?':'Place bet?';
-  const caption=action==='fold'?'Leave this hand. Chips already in the pot stay there.':action==='check'?'Stay in this hand without adding chips. Your turn ends.':action==='call'?`Pay ${v.legal.call} chips to match the bet${all?', using your remaining chips':''}.`:`Pay ${amount-(v.players.find(p=>p.id===v.you).paid||0)} chips now · ${amount} total this round${all?' · All-in':''}.`;
-  ask(title,caption,all?'All-in':action==='call'?'Confirm call':action==='check'?'Confirm check':action==='fold'?'Fold hand':'Confirm '+(v.currentBet?'raise':'bet'),action==='fold'?'danger':all?'confirm-all':action==='raise'?'confirm-raise':action==='call'?'confirm-call':'primary',()=>send({type:'bet',roomCode:v.code,action,amount,revision:v.revision,id:Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-')}));
+  const caption=action==='fold'?'Leave this hand. Chips already in the pot stay there.':action==='check'?'Stay in this hand without adding chips. Your turn ends.':action==='call'?`Pay ${chipCount(v.legal.call)} to match the bet${all?', using your remaining chips':''}.`:`Pay ${chipCount(amount-(v.players.find(p=>p.id===v.you).paid||0))} now · ${amount} total this round${all?' · All-in':''}.`;
+  const warning=all||action==='call'&&v.players.some(p=>!p.folded&&p.chips===0)
+    ?' If betting ends with an all-in, remaining hands become public.':'';
+  ask(title,caption+warning,all?'All-in':action==='call'?'Confirm call':action==='check'?'Confirm check':action==='fold'?'Fold hand':'Confirm '+(v.currentBet?'raise':'bet'),action==='fold'?'danger':all?'confirm-all':action==='raise'?'confirm-raise':action==='call'?'confirm-call':'primary',()=>send({type:'bet',roomCode:v.code,action,amount,revision:v.revision,id:Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-')}));
 }
 function guidance(g){
   const d=text('details','','eq-guidance');d.open=true;d.id='online-guidance';d.append(text('summary','Hand details'));
@@ -205,12 +207,18 @@ function fillEquity(el,v,p){
 }
 function paintEquity(v){v.players?.forEach((p,i)=>{const el=document.getElementById('online-equity-'+i);if(el)fillEquity(el,v,p);});const label=document.getElementById('online-equity-status');if(label)label.textContent=equityProgress;}
 function boardView(v){
+  const boardIndex=v.event?.board??v.boardIndex??0;
+  collapsedBoards.follow(v.boards,boardIndex,v.phase==='dealing');
   const board=text('section','','mp-board');board.id='mp-community';board.setAttribute('aria-label','Community cards');
-  const strip=text('div','','pot-strip');strip.append(text('strong','Pot '+chipLabel(v.pot)),markup('span',communityMeta(v.boards,v.shared,v.phase==='result'?'complete':v.stage,v.hand,true,(v.smallBlind??1)+'/'+(v.bigBlind??2))));board.append(strip);if(v.config){const level=text('p',tournamentTime(v.config,v.elapsed||0,v.chipSupply||1,v.bigBlind||2),'subtle');level.id='online-level';board.append(level);}
+  const strip=text('div','','pot-strip');strip.append(text('strong',potLabel(v.pot,v.phase==='result'?v.players.map(p=>p.award||0):null)),markup('span',communityMeta(v.boards,v.shared,v.phase==='result'?'complete':v.stage,v.hand,true,(v.smallBlind??1)+'/'+(v.bigBlind??2),boardIndex)));board.append(strip);if(v.config?.format==='tournament'){const level=text('p',tournamentTime(v.config,v.elapsed||0,v.chipSupply||1,v.bigBlind||2),'subtle');level.id='online-level';board.append(level);}
   v.boards.forEach((b,i)=>{
-    const line=text('div','','board-line'),toggle=button('ABC'[i],()=>{collapsedBoards.has(i)?collapsedBoards.delete(i):collapsedBoards.add(i);render(v);},'board-name board-toggle');toggle.append(text('span'));toggle.setAttribute('aria-label','Board '+'ABC'[i]);toggle.setAttribute('aria-expanded',String(!collapsedBoards.has(i)));toggle.setAttribute('aria-controls','online-board-'+i);
+    const line=text('div','','board-line'),toggle=button('ABC'[i],()=>{collapsedBoards.toggle(i);render(v);document.getElementById('online-toggle-'+i)?.focus({preventScroll:true});},'board-name board-toggle');toggle.id='online-toggle-'+i;toggle.append(text('span'));toggle.setAttribute('aria-label','Board '+'ABC'[i]);toggle.setAttribute('aria-expanded',String(!collapsedBoards.has(i)));toggle.setAttribute('aria-controls','online-board-'+i);
     const row=markup('div',Array.from({length:5},(_,j)=>card(b[j],j<v.shared?'shared':'',`mp-board-${i}-${j}`)).join(''),'board-cards');row.id='online-board-'+i;row.hidden=collapsedBoards.has(i);line.append(toggle,row);board.append(line);
     const results=v.boardResults?.[i]||(v.pots||[]).flatMap((pot,j)=>pot.shares[i]?[{pot:j,...pot.shares[i]}]:[]);
+    if(results.length&&v.boards.length>1){
+      const brief=boardSummary(results,j=>v.players[j].name);
+      toggle.append(text('b',brief,'board-brief'));toggle.setAttribute('aria-label','Board '+'ABC'[i]+', '+brief);
+    }
     if(results?.length&&!collapsedBoards.has(i)){const verdict=text('div','','board-verdict');for(const share of results){const payout=text('div','','board-payout'),names=share.winners.map(seat=>v.players[seat].name).join(' + ');const name=text('div');if(results.length>1)name.append(text('small',share.pot?'Side pot '+share.pot:'Main pot','payout-label'));name.append(text('strong',names+(share.winners.length>1?' tie':' wins')));payout.append(name,text('span',share.amount+' chips','payout-amount'));verdict.append(payout);}if(v.phase!=='result')verdict.append(text('small','Paid after all boards finish.'));board.append(verdict);}
   });return board;
 }
@@ -219,7 +227,7 @@ function progression(v){
   const shared=text('section','','shared-actions');
   if(v.phase==='ready-to-deal'){
     const board=v.boards[v.boardIndex||0],next=v.remaining===52?'hole cards':({0:'flop',3:'turn',4:'river'}[board.length]||'cards');
-    shared.append(text('h2','Ready to deal '+next+'?'),text('p','Take a moment to look at the table.','subtle'),v.host===v.you?button('Deal '+next,()=>send({type:'deal'}),'primary'):text('p','Waiting for '+host+' to deal.'));
+    shared.append(text('h2','Ready to deal '+next+'?'),text('p','Take a moment to look at the table.','subtle'),v.host===v.you?button('Deal '+next+(v.boards.length>1?' · Board '+'ABC'[v.boardIndex||0]:''),()=>send({type:'deal'}),'primary'):text('p','Waiting for '+host+' to deal.'));
   }
   if(v.phase==='paused')shared.append(text('h2','Game paused'),text('p',v.pauseReason||'Waiting to resume.'),text('p','Offline: '+(v.players.filter(p=>p.online===false).map(p=>p.name).join(', ')||'Nobody'),'subtle'),v.host===v.you?button('Resume game',()=>send({type:'resume'}),'primary'):text('p','Waiting for '+host));
   if(v.phase==='save-error'){shared.append(text('h2','Saving failed'),text('p','Play is paused. The last accepted game is protected.'));if(v.host===v.you)shared.append(button('Retry saving',()=>send({type:'retry-save'}),'primary'));}
@@ -230,10 +238,13 @@ function progression(v){
 function holeCardsDealing(v){return v.stage==='dealing'||(!Preferences.reduced()&&v.event?.kind==='hole'&&serverNow()<v.eventAt+Math.min(v.cardDelay*.7,600));}
 function ownView(v,focused,voting){
   const me=v.players.find(p=>p.id===v.you),own=text('section','',focused||voting?'turn-box':'own-hand');
-  const heading=text('div','','private-heading');heading.append(text('h2',focused?me.name+' · Your turn':voting?me.name+' · Runout choice':'Your hand'));
+  const heading=text('div','','private-heading');const title=text('h2');
+  if(focused||voting)title.append(text('span',voting?'Runout vote':'Your turn','turn-label'),text('span',me.name));
+  else title.textContent='Your hand';
+  heading.append(title);
   if(focused||voting)heading.append(button('View table',()=>{concealed=true;viewingTable=true;render(v);}));own.append(heading);
   if(v.deadline&&(focused||voting)){const timer=text('p','','timer');const tick=()=>timer.textContent=Math.max(0,Math.ceil((v.deadline-serverNow())/1000))+'s remaining';tick();clock=setInterval(tick,250);own.append(timer);}
-  if(focused){const amount=text('p','','turn-amount');amount.append(text('strong',v.legal.owed?v.legal.call+' chips to call':'Nothing to call'),text('span',me.chips+' chips available'));own.append(amount);}
+  if(focused){const amount=text('p','','turn-amount');amount.append(text('strong',v.legal.owed?chipCount(v.legal.call)+' to call':'Nothing to call'),text('span',chipCount(me.chips)+' available'));own.append(amount);}
   const strip=text('div','','private-strip');strip.append(cards(holeCardsDealing(v)||concealed&&!v.publicCards?me.cards.map(()=>null):me.cards,'private-cards'));
   if(!v.publicCards)strip.append(button(concealed?'Show my cards':'Hide my cards',()=>{concealed=!concealed;render(v);},'peek-control'));
   else if(v.guidance)strip.append(button(concealed?'Show hand details':'Hide hand details',()=>{concealed=!concealed;render(v);},'peek-control'));own.append(strip);
@@ -245,11 +256,17 @@ function ownView(v,focused,voting){
     if(v.legal.canRaise){
       const group=text('div','','raise-slider'),label=text('label','Bet size','visually-hidden'),slider=document.createElement('input');slider.id='online-amount';label.htmlFor=slider.id;slider.type='range';slider.min=v.legal.min;slider.max=v.legal.max;slider.step=1;slider.value=raiseAmount??v.legal.min;slider.setAttribute('aria-label','Bet size');
       const raise=button('',()=>bet(v,'raise',Number(slider.value)));raise.id='raise-action';const selection=text('p','','raise-selection');selection.id='raise-selection';
-      const update=()=>{raiseAmount=Number(slider.value);const all=raiseAmount===v.legal.max;raise.dataset.bet=all?'all':'raise';raise.textContent=(all?'All-in · ':v.currentBet===0?'Bet ':'Raise to ')+chipLabel(raiseAmount);selection.textContent=`Pay ${raiseAmount-(me.paid||0)} chips now · ${raiseAmount} total this round`;slider.setAttribute('aria-valuetext',raiseAmount+' chips total');};slider.oninput=update;update();
-      const labels=text('div','','range-labels');labels.append(text('span','Min '+v.legal.min),text('span','Max '+v.legal.max));group.append(label,slider,labels,raise,selection,text('p','Raise to includes chips you already put in this round.','subtle'));own.append(group);
+      const update=()=>{raiseAmount=Number(slider.value);const all=raiseAmount===v.legal.max;raise.dataset.bet=all?'all':'raise';raise.textContent=(all?'All-in · ':v.currentBet===0?'Bet ':'Raise to ')+chipLabel(raiseAmount);selection.replaceChildren(text('strong','Pay '+chipCount(raiseAmount-(me.paid||0))+' now'),text('span',raiseAmount+' total this round'));slider.setAttribute('aria-valuetext',raiseAmount+' chips total');};
+      const range=text('div','','chip-adjust'),track=text('div'),labels=text('div','','range-labels');
+      const less=button('−'),more=button('+');
+      less.setAttribute('aria-label','Decrease by one chip');more.setAttribute('aria-label','Increase by one chip');
+      labels.append(text('span','Min · '+v.legal.min),text('span','Max · '+v.legal.max));
+      slider.disabled=v.legal.min===v.legal.max;
+      track.append(label,slider,labels);range.append(less,track,more);group.append(range,raise,selection);
+      wireWager(slider,less,more,v.legal,update);own.append(group);
     }
   }else if(v.phase==='turn')own.append(v.actor===v.you?button('Return to your turn',()=>{viewingTable=false;render(v);},'primary'):text('p','Waiting for '+v.players.find(p=>p.id===v.actor)?.name,'subtle'));
-  if(v.phase==='vote'&&!me.folded){own.append(text('p','Choose 1, 2, or 3 runs. The lowest choice wins; a missed vote means one run.','subtle'));if(v.myVote)own.append(text('p','Your vote: '+v.myVote+' · Waiting for others'));else{const choices=text('div','','action-row');for(const n of [1,2,3])choices.append(button(n+' run'+(n>1?'s':''),()=>send({type:'vote',count:n})));own.append(choices);}if(voting){const hands=text('section','','vote-hands');for(const p of v.players.filter(p=>!p.folded)){const h=text('div');h.append(text('strong',p.name),cards(p.cards));hands.append(h);}own.append(hands);}}
+  if(v.phase==='vote'&&!me.folded){own.append(text('h3','How many times should we deal?','vote-title'),text('p','The lowest choice decides. A missed vote counts as one run.','subtle'));if(v.myVote)own.append(text('p','Your vote: '+v.myVote+' · Waiting for others'));else{const choices=text('div','','run-options');for(const n of [1,2,3])choices.append(button(n+' run'+(n>1?'s':''),()=>send({type:'vote',count:n})));own.append(choices);}if(voting){const hands=text('section','','vote-hands');hands.append(text('h3','Other hands'));for(const p of v.players.filter(p=>!p.folded&&p.id!==v.you)){const h=text('div');h.append(text('strong',p.name),cards(p.cards));hands.append(h);}own.append(hands);}}
   return own;
 }
 function tableView(v){
@@ -257,9 +274,9 @@ function tableView(v){
   const center=markup('div','<span id="mp-deck" class="card card-back" aria-label="Deck"></span>','mp-center');const burns=text('span',String(v.burns??0),'burn-holder');burns.id='mp-burn';burns.setAttribute('aria-label','Burn pile');center.append(burns,text('p',(v.remaining??52)+' in deck'));if(v.button!==undefined&&v.players[v.button]?.seated===false)center.append(text('p','Dealer button · empty seat'));table.append(center);
   v.players.forEach((p,i)=>{
     const row=text('div','',`mp-seat action-${p.actionColor||'neutral'}${p.folded?' folded':''}${p.id===v.actor?' acting':''}${v.phase==='result'?(p.award?' seat-winner':' seat-loser'):''}`);row.hidden=p.seated===false;row.style.cssText=seatStyle(visible.indexOf(p),visible.length);row.dataset.seatIndex=i;row.setAttribute('aria-label','Seat '+(i+1)+': '+p.name);
-    if(p.folded){const marker=text('div','','fold-marker');marker.append(text('strong',p.name),text('span',p.chips+' chips'),text('span','Folded'));row.append(marker);}
     row.innerHTML=actingSeatOutline();
-    row.append(text('span',p.id===v.actor?(p.id===v.you?'Your turn':'Acting'):'','seat-turn'),text('strong',p.name),text('small',v.positions?.[i]||'','seat-position'),text('div',p.chips+' chips','chips'));
+    if(p.folded){const marker=markup('div',seatName(p.name,i),'fold-marker');marker.append(text('span',p.chips+' chips'),text('span','Folded'));row.append(marker);}
+    row.append(text('span',p.id===v.actor?(p.id===v.you?'Your turn':'Acting'):'','seat-turn'),markup('div',seatName(p.name,i)),text('small',v.positions?.[i]||'','seat-position'),text('div',p.chips+' chips','chips'));
     if(i===v.button)row.append(text('span','D','dealer'));
     const hiddenDeal=holeCardsDealing(v);
     const visibleCards=!hiddenDeal&&((p.id===v.you&&!concealed)||v.publicCards&&!p.folded);
@@ -322,7 +339,7 @@ function render(v){
   const previous=lastView,scroll=document.getElementById('game-scroll')?.scrollTop||0,turnScroll=document.getElementById('online-turn')?.scrollTop||0;
   const currentFocus=document.activeElement?.id,guidanceOpen=document.getElementById('online-guidance')?.open;
   if(dialogCommand&&(dialogCommand.room!==v.code||dialogCommand.revision!==v.revision||dialogCommand.phase!==v.phase||dialogCommand.host!==v.host||dialogCommand.status!==v.status)){confirmation.close();dialogCommand=null;}
-  if(v.code!==previous?.code||v.hand!==previous?.hand){if(v.status==='game'&&!catchingUp&&pageActive&&!document.hidden&&!settings.open&&!requests.open)concealed=false;collapsedBoards.clear();raiseAmount=null;clearEffects();winner.close();}
+  if(v.code!==previous?.code||v.hand!==previous?.hand){if(v.status==='game'&&!catchingUp&&pageActive&&!document.hidden&&!settings.open&&!requests.open)concealed=false;collapsedBoards.reset();raiseAmount=null;clearEffects();winner.close();}
   if(['paused','save-error'].includes(v.phase)&&v.phase!==previous?.phase){concealed=true;clearEffects();}
   if(settings.open&&(v.code!==previous?.code||v.status!==previous?.status))closeDialog(settings,false);
   if(v.status==='lobby'&&v.code!==previous?.code){rulesOpen=v.host===v.you;rulesChanged=false;}
@@ -382,8 +399,13 @@ function applyMotion(previous,v){
     closeRequests(false);closeDialog(settings,false);confirmation.close();
     const emblem=text('div','','winner-emblem');
     emblem.innerHTML=suitMark('s');
-    winner.replaceChildren(emblem,text('h2',v.gameOver?'Game complete':'Hand complete'));
-    for(const p of v.players.filter(p=>p.award))winner.append(text('p',p.name+' wins '+p.award+' chips'));
+    const summary=winnerSummary({
+      winners:v.players.flatMap((p,i)=>p.award>0?[i]:[]),awards:v.players.map(p=>p.award),
+      boards:v.boards.map((_,j)=>(v.pots||[]).flatMap(p=>p.shares[j]?.amount?p.shares[j].winners:[])),
+      nameAt:i=>v.players[i].name,handAt:(i,j)=>v.players[i].resultHands?.[j],showdown:v.publicCards,gameOver:v.gameOver
+    });
+    const body=markup('div',summary.html);body.id='winner-summary';
+    winner.replaceChildren(emblem,text('h2',summary.title),body);
     if(v.host===v.you)winner.append(button(v.gameOver?'Return to lobby':'Next hand',()=>send({type:v.gameOver?'lobby':'next-hand'}),'primary'));
     winner.append(button('Review hand',()=>winner.close()));
     FX.winner(winner,{pots:v.pots||[],revealDelay:reveal,showdown:v.publicCards});

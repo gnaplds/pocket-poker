@@ -1,16 +1,26 @@
 # Play guide
 
+## Learn to play
+
+Choose **Learn to play** on your first visit or find it anytime under **Study**. Pick any lesson. Follow the spotlight and use the highlighted control. You can cancel a confirmation and try again.
+
+- **Basics** takes you through your first hand, from passing the phone to comparing the winning five cards.
+- **Betting** lets you practice checking, calling, betting, raising and folding without replaying the opening deal.
+- **Showdown** compares ties and kickers, explains who can win each pot, and lets you choose one, two or three runs after the flop.
+
+Reach the last explanation to earn a checkmark on this browser. **Replay** restarts that example. **Lessons** goes back to the list. Practice cards and chips never change your saved game or a live room. Reduced motion skips spotlight travel.
+
 ## Pass & Play
 
-1. Choose **Play together**, or **New game** if a save exists. Enter 2–10 names in clockwise seat order, starting at the bottom.
-2. Choose hold-to-peek or tap-to-reveal, and whether everyone gets hand guidance. Choose 100, 300, 500, 700, or 1000 starting chips (default 100). Casual keeps 1/2 blinds; Tournament starts at 1/2 and doubles every 5, 10, or 15 minutes (default 10). New blind levels apply only to the next hand. These controls are in the local branch pending publication.
+1. Choose **Play together**, or **New game** if a save exists. Choose 2–10 players with **−**, **+**, or the number menu. Follow the numbered table diagram as you enter names. Seat 1 is on the left for two players and at the bottom for larger groups.
+2. Open **Private cards** to choose hold-to-peek or tap-to-reveal and whether everyone gets hand guidance. Choose 100, 300, 500, 700, or 1000 starting chips (default 100). Casual keeps 1/2 blinds; Tournament starts at 1/2 and doubles every 5, 10, or 15 minutes (default 10). New blind levels apply only to the next hand.
 3. Start, then pass the phone to the named player. Tap **I'm ready** before viewing cards. Only that player's private cards are available.
-4. Check, Fold, Call, Bet/Raise, and All-in require confirmation. The Min–Max slider moves one chip at a time; its maximum uses the remaining stack.
+4. Check, Fold, Call, Bet/Raise, and All-in require confirmation. Use the slider to set a bet or raise, then tap **−** or **+** to adjust by one chip. The maximum commits your remaining stack.
 5. After betting closes, wait until everyone is ready, then deal the next street. Cards move one at a time; taps and scrolling are locked during dealing.
 6. At a private river finish, tap **Showdown** to reveal eligible hands and pay the pots. If all betting has ended against all-in opponents, cards become public and the hand finishes automatically after the last runout. A sole remaining player wins immediately without revealing private cards.
-7. Choose **Next hand** to keep stacks and move the button/blinds. Players with no chips sit out. At game end, **Rematch** confirms a reset for the full original group, including eliminated players.
+7. The winner screen shows chips awarded from the pot, including chips the winner put in. At showdown it also shows the winning five cards. For multiple runs, tap a board in the dialog to see those cards. Choose **Next hand** to keep stacks and move the button/blinds. Players with no chips sit out. When the game ends, **Restart** opens the editable **New game** screen. The result stays saved until you start a new game.
 
-The pot strip shows the hand number, blinds, and stage. The title scrolls away while the pot and community cards stay visible. When dealing starts, the board moves to the top of the screen. Seat colors show confirmed actions: blue for bets/raises, matching calls green, folded seats faded red, and all-in gold. Betting history is grouped by street.
+The pot strip shows the hand number, blinds, and stage. The title scrolls away while the pot and community cards stay visible. When dealing starts, the board moves to the top of the screen. Blue borders mark bets and raises, green marks matching calls, and gold marks all-ins. Folded seats shrink to gray markers. Betting history is grouped by street.
 
 ### Turn screen
 
@@ -18,7 +28,7 @@ Handoffs and private turns fill the screen. The board and pot stay above the act
 
 **View table** hides private cards and shows the seats, stacks, and betting history. **Return to your turn** returns to the same player with cards concealed. Browser Back from this table view returns to the turn first. Settings still contains Save & Leave.
 
-Expandable Hand details sits directly below the private cards and Peek button, before the betting controls. The amount to pay and the round total share a compact row. Shared readiness and Showdown actions appear directly below the board. Runout votes show the eligible public hands and choices for one, two, or three runs.
+Expandable Hand details sits directly below the private cards and Peek button, before the betting controls. The amount to pay and the round total share a compact row. The **Next turn** button names the player who gets the phone. Shared actions appear directly below the board. Runout votes show the eligible public hands and choices for one, two, or three runs.
 
 ### Private guidance
 
@@ -26,23 +36,23 @@ Expand **Hand details**, then Peek. Guidance explains the best five cards and on
 
 ### Run once, twice, or three times
 
-Once no more betting is possible and all owed calls/folds are resolved, remaining players can vote before the next street. Each eligible player chooses 1, 2, or 3; the lowest choice wins. Choosing 1 ends the vote immediately. All boards use one deck, retaining shared community cards already dealt. Boards finish in A, B, C order, with a pause before each street. Each pot is split across the runs, with remainder chips assigned to earlier boards; ties and side pots are handled separately. All-in equity uses public cards only and does not inspect hidden burns or folded cards.
+Once no more betting is possible and all owed calls/folds are resolved, remaining players can vote before the next street. Each eligible player chooses 1, 2, or 3; the lowest choice wins. Choosing 1 ends the vote immediately. All boards use one deck, retaining shared community cards already dealt. Boards finish in A, B, C order, with a pause before each street. A finished board stays visible until the next deal begins. Tap a board letter to expand or collapse that run. Each pot is split across the runs, with remainder chips assigned to earlier boards; ties and side pots are handled separately. All-in equity uses public cards only and does not inspect hidden burns or folded cards.
 
 ### Leaving and resuming
 
-**Settings → Save & Leave** returns to Opening after confirmation. Browser Back within the app uses the same confirmation. Cancel stays at the concealed game; a save failure blocks departure. **Continue game** or `/play` restores the local game with a fresh private handoff. Public all-in cards remain public. Reload/close cannot guarantee a custom confirmation, so the app saves completed actions automatically.
+Tap the Pocket Poker logo or choose **Settings → Save & Leave** to return home after confirmation. Browser Back within the app uses the same confirmation. Cancel stays at the concealed game; a save failure blocks departure. **Continue game** or `/play` restores the local game with a fresh private handoff. Public all-in cards remain public. Reload/close cannot guarantee a custom confirmation, so the app saves completed actions automatically.
 
 ## Simulation
 
 Choose **Study → Simulation** and select 2–10 players. Every dealt hole card is visible; one observer controls all seats. Each New Deal starts independent 20-chip stacks with 1/2 blinds and a fixed starting dealer. Replay Same Deck restores the original deck order. Replacing an unfinished deal requires confirmation.
 
-Use **Deal Hole Cards**, then the street buttons. The community board aligns with the top of the screen before each street is dealt. Betting uses the same action confirmations and chip slider as Pass & Play, without handoffs. Disable demo betting for deal-only study. **Study Tools** contains Next Card, Play/Pause, speed, deck/burn inspection, replay, and guided examples. Run once, Run twice, and Run 3 times are observer choices at eligible pauses, without votes.
+Use **Deal Hole Cards**, then the street buttons. The community board aligns with the top of the screen before each street is dealt. Betting uses the same action confirmations and chip slider as Pass & Play, without handoffs. Choose **View table** to tuck the controls away and **Show actions** to return to the same bet size. Disable demo betting for deal-only study. **Study Tools** contains Next Card, Play/Pause, speed, deck/burn inspection, replay, and guided examples. At eligible pauses, choose **1 run**, **2 runs**, or **3 runs** directly.
 
 Seats show hand categories and equity bars; player details show Win/Tie and best-five cards. Equity excludes all dealt hole cards and burns, but ignores future shuffled deck order. A/B/C runouts have separate equity values. Results appear automatically when the hand is finished. Leaving the mode stops playback and unfinished calculations; completed state stays in memory until reload.
 
 ## Equity calculator
 
-Choose **Study → Equity calculator**. Select 2–10 players, enter two known cards each, and choose Preflop (no board), Flop (3), Turn (4), or River (5). The picker disables used cards and advances within the current hand or board. Calculations start automatically when the inputs form a valid stage.
+Choose **Study → Equity calculator**. Choose 2–10 players and a stage. Tap the **+** in each empty card slot to fill two cards per player and the board. Preflop has no board, Flop has three cards, Turn has four and River has five. The picker disables used cards and advances within the current hand or board. Calculations start automatically when the inputs form a valid stage.
 
 Each player has a **Hand details** dropdown. It explains the starting hand before the flop, then highlights the best five cards and explains one-card straight or flush draws. On the river, it shows only the made hand. Guidance uses that player’s hole cards and the board; a draw does not promise an available card or a win. Details remain readable while equity calculates or is cancelled.
 
@@ -72,13 +82,15 @@ Choose Hand rankings from Study for ten examples, strongest first. Card examples
 
 On Home, open the square gear beside **Study**. The gear is also available in setup and each mode. Toggle **Dark mode** for charcoal-and-green surfaces with cream cards. It defaults to off and saves per browser. Switching keeps your current inputs and place on the screen. Choose **10 / T**, **Motion: Follow device / Reduced**, and **Dealing speed: 0.5× / 1× / 2× / 4×**. **Suit colors** offers **Four colors** or **Red and black**. Both use the same cream card faces and suit ink in light and dark mode. Simulation Study Tools uses the same motion and speed choices. Reduced motion skips animation waits; readiness pauses stay.
 
-In Pass & Play, **This game** changes card viewing and guidance for everyone in that saved game. Elsewhere, **New-game defaults** prefills setup and leaves existing saved games unchanged. Rematches retain their game settings.
+- **Table** opens first in Pass & Play. Use it to pause, resume or manage players. **Save & Leave** is available from every tab during a game.
+- **Display** controls dark mode, tens, suit colors, chip quotes and seat labels.
+- **Play** controls motion, dealing speed, card viewing and guidance. In Pass & Play, viewing and guidance apply to everyone in that game. Elsewhere, they set defaults for new games.
 
 Changes apply immediately. A warning appears if they cannot be saved. Close, Escape, or browser Back within the app closes settings first. Private cards and guidance hide on opening; closing normally keeps the same turn and requires another Peek. If the app loses focus, the usual handoff and recovery rules apply. Settings is unavailable during dealing and while another dialog is open.
 
 ### Reading the table and changing settings
 
-Simulation uses a bottom turn panel. Scroll the table to inspect other players without losing the betting controls; during dealing the controls disappear so the board and card movement have room. Player details start closed and can be opened individually. Folded seats retain their label and readable chip counts.
+Choose **With betting** to play every seat or **Deal only** to compare hands without bets. The bottom panel shows the acting player’s cards beside their name. Use **View table** to tuck away the betting controls and **Show actions** to bring them back. After a hand, choose **Replay same deck** or **New deal** below the board. Scroll the table to inspect other players without losing the betting controls; during dealing the controls disappear so the board and card movement have room. Player details start closed and can be opened individually. Folded seats retain their label and readable chip counts.
 
 Confirmations show the exact action, such as **Call 2 chips** or **Fold hand**. In Settings, select **10 / T** or **Hold to peek / Tap to reveal** directly; hand guidance has an on/off switch. Changes still save immediately and preserve the same privacy rules. In Equity, player names have visible labels and the card picker's Close button stays above its scrolling card list.
 
@@ -88,18 +100,18 @@ Seats use neutral surfaces with colored action dots and borders. The acting play
 
 The acting seat has a 5 px dashed outline, dark in light mode and light in dark mode. Seats use solid 5 px borders for betting status: blue for Bet/Raise, green for a matching Call, and gold for All-in. A confirmed fold leaves a compact gray marker with the player's name, chips, and Folded, at the same clockwise seat. Table cards and equity disappear for that player; Simulation's details remain available. The brief shrink is skipped with reduced motion and does not delay the next turn.
 
-In Pass & Play, players eliminated in a previous hand no longer occupy visible table space. At the next hand, the remaining seats close up in their original clockwise order. All-in players remain visible for the current hand. The game retains original player identities for saves, blind movement, and rematches; an empty dealer-button position is noted at the table center.
+In Pass & Play, players eliminated in a previous hand no longer occupy visible table space. At the next hand, the remaining seats close up in their original clockwise order. All-in players remain visible for the current hand. The game retains original player identities for saves and blind movement. An empty dealer-button position is noted at the table center.
 
 Community-board verdicts show winners and right-aligned chip amounts beneath each board. Pot labels appear when side pots need distinguishing; unfinished runouts keep a payment-pending note. Equity labels sit directly above their bars without a reserved blank line.
 
-In Pass & Play, tap a community board’s A/B/C label to hide or show its cards and verdict. Each board starts expanded for a new hand; the receiving board reopens before dealing. Bar labels show only percentages (and A/B/C for multiple boards); screen readers still identify them as hand equity.
+In Pass & Play, tap a community board’s A/B/C label to hide or show its cards and verdict. Each run opens as its deal begins. Completed runs collapse to a short summary. Bar labels show only percentages (and A/B/C for multiple boards); screen readers still identify them as hand equity.
 
 ## Casual additions and tournament breaks
 
-In Casual, Settings offers Add Chips, Add Player, and Remove Player. Each addition is one original starting stack and applies between hands; a player with zero chips can return. Newcomers take an open seat while everyone else's clockwise order stays intact. Casual rotates the big blind to the next participating player; newcomers pay their assigned ordinary blind without an extra entry charge.
+In Casual, open **Settings → Table**. Tap a name to add chips or remove a player. **Add player** appears when a seat is free. Each addition is one original starting stack and applies between hands; a player with zero chips can return. Newcomers take an open seat while everyone else's clockwise order stays intact. Casual rotates the big blind to the next participating player; newcomers pay their assigned ordinary blind without an extra entry charge.
 
-Removing a player queues their departure until settlement. Their next turn folds unless already all-in, which keeps its chance to win. Remaining chips leave with the player and appear in Table activity. Fewer than two funded players means waiting for additions or newcomers, not an overall Casual winner.
+Removing a player queues their departure until settlement. Their next turn folds unless already all-in, which keeps its chance to win. Remaining chips leave with the player and appear in Table activity. With fewer than two funded players, **Restart** opens setup. To continue the table instead, queue a buy-in or a newcomer. **Next hand** returns once two players can play.
 
-Tournament has a fixed group and chip supply. Settings → Pause Game freezes dealing and tournament time; Resume returns a private turn through the concealed handoff. Hiding or leaving the local app pauses a Tournament too. Ordinary ready-to-deal pauses count toward a level. Local play does not use Call Clock or online break notifications.
+Tournament has a fixed group and chip supply. Settings → Table → Pause game freezes dealing and tournament time; Resume returns a private turn through the concealed handoff. Hiding or leaving the local app pauses a Tournament too. Ordinary ready-to-deal pauses count toward a level. Local play does not use Call Clock or online break notifications.
 
-Older unfinished saves keep their chips and original 20-chip amount while becoming Casual; approved additions are therefore 20 chips. Completed saves stay completed. New games use the new starting-stack choices. Tournament rematches retain configuration and restart the level schedule.
+Older unfinished saves keep their chips and original 20-chip amount while becoming Casual; approved additions are therefore 20 chips. Completed saves stay completed. New games use the new starting-stack choices. Restart keeps the current group and settings editable, including eliminated players. Older 20-chip games default to 100 chips in setup.

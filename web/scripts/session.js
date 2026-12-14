@@ -96,7 +96,9 @@ var Match=(()=>{
     const g=s.game,b=g.betting,actor=s.voters?s.voters[0]:b.actor,showdown=b.settled&&b.folded.filter(f=>!f).length>1,labels=Poker.seatPositions(g);
     const publicPots=(showdown||b.publicCards)?(b.settled?b.pots:Poker.potResults(g)):null;
     const e=g.log.at(-1),event=e?{kind:e.kind,player:e.player,board:e.board,stage:e.stage,card:e.kind==='board'?e.card:null,index:e.kind==='hole'?g.hands[e.player].length-1:e.kind==='board'?g.boards[e.board].length-1:0}:null;
-    return {additions:copy(s.additions),entrants:copy(s.entrants),departures:copy(s.departures),vacant:copy(s.vacant),ledger:copy(s.ledger),config:copy(s.config),elapsed:s.elapsed,smallBlind:g.smallBlind??1,bigBlind:g.bigBlind??2,nextBlinds:Poker.blinds(s.config,s.elapsed,Math.max(1,s.chipSupply)),phase:s.phase,hand:s.hand,reveal:s.reveal,guidance:s.guidance,peeking:s.peeking,actor,voting:!!s.voters,button:g.button,boards:copy(g.boards),shared:g.shared,stage:g.stage,
+    // Count each seat once, even if a player with chips has requested a top-up.
+    const canDealNextHand=b.settled&&b.stacks.filter((chips,i)=>chips>0||s.additions.includes(i)).length+s.entrants.length>=2;
+    return {canDealNextHand,additions:copy(s.additions),entrants:copy(s.entrants),departures:copy(s.departures),vacant:copy(s.vacant),ledger:copy(s.ledger),config:copy(s.config),elapsed:s.elapsed,smallBlind:g.smallBlind??1,bigBlind:g.bigBlind??2,nextBlinds:Poker.blinds(s.config,s.elapsed,Math.max(1,s.chipSupply)),phase:s.phase,hand:s.hand,reveal:s.reveal,guidance:s.guidance,peeking:s.peeking,actor,voting:!!s.voters,button:g.button,boards:copy(g.boards),shared:g.shared,stage:g.stage,
       nextStreet:s.phase==='public'&&actor===null&&!g.queue.length?({0:'flop',3:'turn',4:'river'}[g.boards[g.board].length]||null):null,
       boardResults:g.boards.map((board,j)=>publicPots&&board.length===5?publicPots.map((pot,k)=>({pot:k,...copy(pot.shares[j])})):null),
       remaining:52-g.cursor,burns:g.burns.length,event,pot:b.pot,settled:b.settled,showdown,publicCards:b.publicCards,legal:s.phase==='turn'?Poker.legal(g):null,

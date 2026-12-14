@@ -10,11 +10,11 @@ Play Texas Hold’em with **2–10 friends on one phone**. Pass the phone for pr
 
 Choose **Play together** to start or **Continue game** to pick up a saved hand. Tap the Home illustration to tuck the phone back into the pocket or pull it out again.
 
-- **Pass & Play:** choose 100/300/500/700/1000 starting chips and Casual or Tournament. Casual keeps 1/2 blinds and allows chip additions and late entry between hands; Tournament doubles blinds at 5/10/15-minute levels. Both retain private Peek, betting confirmations, side pots, rotating positions, saved games, and 1–3 runout voting (the lowest choice wins). Results offer Next hand or a same-group Rematch.
+- **Pass & Play:** choose 100/300/500/700/1000 starting chips and Casual or Tournament. Casual keeps 1/2 blinds and allows chip additions and late entry between hands; Tournament doubles blinds at 5/10/15-minute levels. Both retain private Peek, betting confirmations, side pots, rotating positions, saved games, and 1–3 runout voting (the lowest choice wins). Choose **Next hand** to keep playing or **Restart** at game end to edit the setup. Tap the game logo to save and leave after confirmation.
 - **Simulation:** visible hole cards, independent 20-chip deals, manual betting for every seat, street pauses, replay of the same deck, and optional per-card Study Tools.
 - **Equity calculator:** enter two known cards for each player and one community board. Preflop uses 20,000 sampled boards; postflop enumerates every possible remaining board.
 
-**Study → Learn to play** guides beginners through one practice hand and explains each action beside the highlighted control. Practice keeps saved games separate.
+**Study → Learn to play** offers seven guided lessons. Play your first hand or jump straight to betting, ties, side pots or multiple runouts. A moving spotlight points to the next action. This browser remembers completed lessons and keeps practice separate from saved games.
 
 **Hand rankings** lists hands from royal flush to high card. Five-card examples stay visible in a compact list; tap each entry to expand its explanation and tie rules.
 
@@ -27,6 +27,14 @@ Shuffle preparation, card dealing, showdown reveals, winning-card emphasis, and 
 | Home | Study |
 | --- | --- |
 | <img src="docs/images/home-screen.png" width="280" alt="Home with the phone and playing cards above Play together, Study, and Settings"> | <img src="docs/images/study-screen.png" width="280" alt="Study groups Learn to play and Hand rankings above Simulation and the Equity calculator"> |
+
+| New game | Hand rankings |
+| --- | --- |
+| <img src="docs/images/setup-screen.png" width="280" alt="Four-player seating diagram, game format and starting chip slider"> | <img src="docs/images/rankings-screen.png" width="280" alt="Five-card examples with the royal flush explanation expanded"> |
+
+| Learn to play | Guided practice |
+| --- | --- |
+| <img src="docs/images/lessons-screen.png" width="280" alt="Seven lessons grouped under Basics, Betting and Showdown"> | <img src="docs/images/practice-screen.png" width="280" alt="The spotlight highlights Call 1 in a practice hand"> |
 
 | Simulation | Equity calculator |
 | --- | --- |
@@ -66,7 +74,7 @@ Run `npm ci` once with Node.js 26+, then `npm start`. Open the printed laptop ad
 | `/new-game` | Player names and game settings |
 | `/play` | Current local Pass & Play game |
 | `/study` | Study-mode menu |
-| `/tutorial` | Guided practice hand |
+| `/tutorial` | Seven guided poker lessons with replay and local completion marks |
 | `/simulation` | Open-card Simulation |
 | `/equity` | Manual Equity calculator |
 | `/hand-rankings` | Visible card examples with expandable explanations |
@@ -76,7 +84,7 @@ The offline routes open screens, not shared games. Online invitations include a 
 
 ## Settings
 
-On Home, the settings gear sits beside **Study**. Dark mode is the first device setting. It starts off, remembers your choice in this browser, and applies instantly across screens while keeping cream card faces. Use the gear to choose 10 or T notation, four-color or traditional red-and-black suits, quote chip amounts, show or hide seat-position labels, toggle reduced motion, and adjust dealing speed with a slider across modes. Peek and guidance changes apply to the current multiplayer game; elsewhere they set defaults for new games. Card suits default to four colors. Other defaults are 10 notation, Follow device for motion, and 1× dealing speed. Speed options range from 0.5× to 4× and keep readiness pauses. Changes apply immediately and save on this device; a warning appears if saving fails.
+On Home, the settings gear sits beside **Study**. Display and Play group the preferences. In Pass & Play, Settings opens on Table with player controls and a persistent Save & Leave button. Dark mode starts off by default. Switching it changes every screen while keeping the cream card faces. Use the gear to choose 10 or T notation, four-color or traditional red-and-black suits, quote chip amounts, show or hide seat-position labels, toggle reduced motion, and adjust dealing speed with a slider across modes. Peek and guidance changes apply to the current multiplayer game; elsewhere they set defaults for new games. Card suits default to four colors. Other defaults are 10 notation, Follow device for motion, and 1× dealing speed. Speed options range from 0.5× to 4× and keep readiness pauses. Changes apply immediately and save on this device; a warning appears if saving fails.
 
 Card ink stays the same in both themes. Betting controls, seat markers, and confirmation dialogs share the same colors for each action. Cancel and Leave room use neutral outlines.
 

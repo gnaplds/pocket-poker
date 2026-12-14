@@ -213,7 +213,7 @@ const PocketHome = (()=>{
   }
 
   function render(app,{game,warning,tutorial,gear}){
-    const finished=game&&game.winner!==null;
+    const finished=game?.settled&&!game.canDealNextHand;
     const label=game?(finished?'Review results':'Continue game'):warning?'New game':'Play together';
     const count=game?.seats.filter(p=>p.seated).length;
     const summary=game?`Hand ${game.hand} · ${finished?'Game complete':count+' players · '+(game.config.format==='casual'?'Casual':'Tournament')}`:'';

@@ -289,7 +289,10 @@ test('all-in UI updates categories, board results and street history, then shows
  assert.match(app.innerHTML,/No betting/);assert.equal(ids.get('winner-popup').open,true);
  assert.doesNotMatch(app.innerHTML,/<details class="(?:public-history|history-round)"/);
  assert.match(app.innerHTML,/class="mp-seat seat-winner /);
- assert.match(ids.get('winner-summary').innerHTML,/receives \d+ chips/);
+ assert.match(ids.get('winner-summary').innerHTML,/\+\d+ chips/);
+ assert.match(ids.get('winner-summary').innerHTML,/Board A/);
+ assert.match(ids.get('winner-summary').innerHTML,/Board B/);
+ assert.match(app.innerHTML,/Awarded 40/);
  const completed=p.saved;ids.get('winner-review').onclick();assert.equal(ids.get('winner-popup').open,false);assert.equal(p.saved,completed);
  p.windowEvents.blur.forEach(fn=>fn());assert.equal(ids.get('winner-popup').open,false);
 });
@@ -299,7 +302,7 @@ test('fold-win popup preserves private cards and completed-hand resume does not 
  ids.get('resume-game').onclick();
  app.querySelectorAll('[data-command]').find(e=>e.dataset.command==='ready').onclick();
  app.querySelectorAll('[data-bet]').find(e=>e.dataset.bet==='fold').onclick();ids.get('action-confirm').onclick();
- assert.equal(ids.get('winner-popup').open,true);assert.match(ids.get('winner-summary').innerHTML,/Everyone else folded/);assert.match(app.innerHTML,/class="fold-marker"/);
+ assert.equal(ids.get('winner-popup').open,true);assert.match(ids.get('winner-summary').innerHTML,/Everyone else folded/);assert.doesNotMatch(ids.get('winner-summary').innerHTML,/data-suit/);assert.match(app.innerHTML,/class="fold-marker"/);
  assert.doesNotMatch(app.innerHTML,/class="seat-rank"|id="board-verdict|class="player-result"/);
  ids.get('winner-review').onclick();
  const resumed=page(p.saved),home=resumed.ids.get('pocket-app');
@@ -318,8 +321,10 @@ test('a tied normal hand keeps results private until Showdown and announces both
  assert.ok(app.innerHTML.indexOf('aria-label="Clockwise seats"')<app.innerHTML.indexOf('id="hand-result-title"'));
  assert.ok(app.innerHTML.indexOf('id="hand-result-title"')<app.innerHTML.indexOf('aria-label="Betting history"'));
  assert.equal(ids.get('winner-title').textContent,'Pot winners');
- assert.match(ids.get('winner-summary').innerHTML,/<strong>Alex<\/strong> receives 2 chips/);
- assert.match(ids.get('winner-summary').innerHTML,/<strong>Blair<\/strong> receives 2 chips/);
+ assert.match(ids.get('winner-summary').innerHTML,/<strong>Alex<\/strong>.*\+2 chips/);
+ assert.match(ids.get('winner-summary').innerHTML,/Royal flush/);
+ assert.equal((ids.get('winner-summary').innerHTML.match(/class="card /g)||[]).length,5);
+ assert.match(ids.get('winner-summary').innerHTML,/<strong>Blair<\/strong>.*\+2 chips/);
 });
 
 test('setup offers ten named seats and preserves names when changing table size',()=>{
@@ -330,7 +335,7 @@ test('setup offers ten named seats and preserves names when changing table size'
  p.ids.get('mp-count').value='10';p.ids.get('mp-count').onchange();
  assert.equal(p.ids.get('mp-name-0').value,'Robin');
  for(let i=1;i<10;i++)assert.equal(p.ids.get('mp-name-'+i).value,'Player '+(i+1));
- assert.match(app.innerHTML,/Seat 10/);
+ assert.match(p.ids.get('setup-names').innerHTML,/Seat 10/);
 });
 test('Equity card entry disables duplicates, preserves inputs across modes, and leaves saved games untouched',()=>{
  const p=page(savedFlop()),app=p.ids.get('pocket-app'),before=p.saved;
@@ -448,7 +453,7 @@ test('Simulation fold wins celebrate once and replay asks before discarding an u
  ids.get('replay').onclick();assert.equal(ids.get('sim-confirm').open,true);
  ids.get('sim-confirm-no').onclick();assert.equal(ids.get('remaining').textContent,44);
  for(let i=0;i<3;i++){ids.get('fold').onclick();ids.get('sim-confirm-yes').onclick();}
- assert.equal(ids.get('sim-winner').open,true);assert.match(ids.get('sim-winner-summary').innerHTML,/wins/);
+ assert.equal(ids.get('sim-winner').open,true);assert.match(ids.get('sim-winner-title').textContent,/wins/);assert.doesNotMatch(ids.get('sim-winner-summary').innerHTML,/data-suit/);
  assert.match(ids.get('results').innerHTML,/<summary>.*result-outcome.*Won .*chips.*<\/summary>/);
  assert.equal((ids.get('results').innerHTML.match(/No pot won/g)||[]).length,3);
  assert.equal((ids.get('players').innerHTML.match(/seat-loser/g)||[]).length,3);
@@ -623,17 +628,51 @@ function finishedGroup(){
  assert.notEqual(M.view(s).winner,null);return M.save(s);
 }
 
-test('Rematch confirms full-group reset; cancel and duplicate confirm preserve the session',()=>{
- const original=finishedGroup(),p=page(original),{ids}=p,app=ids.get('pocket-app');ids.get('resume-game').onclick();
- assert.match(app.innerHTML,/Rematch/);
- app.querySelectorAll('[data-rematch]').at(0).onclick();
- assert.equal(ids.get('rematch-dialog').open,true);assert.match(ids.get('rematch-summary').textContent,/3 players.*20 chips/);
- ids.get('rematch-cancel').onclick();assert.equal(p.saved,original);
- app.querySelectorAll('[data-rematch]').at(0).onclick();ids.get('rematch-confirm').onclick();
- const once=p.saved;ids.get('rematch-confirm').onclick();assert.equal(p.saved,once);
- const next=JSON.parse(p.saved);assert.deepEqual(next.names,['Alex','Blair','Casey']);assert.deepEqual(next.seed.stacks,[20,20,20]);
- assert.equal(next.hand,1);assert.equal(next.reveal,'tap');assert.equal(next.guidance,false);
- assert.ok(next.seed.button>=0&&next.seed.button<3);assert.notDeepEqual(next.seed.deck,JSON.parse(original).seed.deck);
+test('Restart from a tournament result opens editable setup without replacing the save',()=>{
+ const original=finishedGroup(),p=page(original),{ids}=p,app=ids.get('pocket-app');
+ ids.get('resume-game').onclick();
+ assert.doesNotMatch(app.innerHTML,/Next hand|Rematch/);
+ assert.match(app.innerHTML,/id="restart-game"[^>]*>Restart</);
+ ids.get('restart-game').onclick();
+ assert.equal(p.browser.location.pathname,'/new-game');
+ assert.ok(!ids.get('home-confirm').open);
+ assert.match(app.innerHTML,/value="Casey"/);
+ assert.match(app.innerHTML,/value="tap" selected/);
+ assert.match(app.innerHTML,/value="tournament" checked/);
+ assert.match(app.innerHTML,/id="local-rules-stack-value">100</);
+ assert.equal(p.saved,original);
+});
+
+test('a casual table needs two funded players for Next hand, including queued rebuys or entrants',()=>{
+ const raw=JSON.parse(finishedGroup());raw.config.format='casual';
+ for(const queued of [{},{additions:[0]},{entrants:['Dana']}]){
+   const {ids}=page(JSON.stringify({...raw,...queued}),true,false,'/play');
+   const html=ids.get('pocket-app').innerHTML;
+   if(Object.keys(queued).length)assert.match(html,/data-command="nextHand"/);
+   else assert.match(html,/id="restart-game"/);
+ }
+});
+
+test('the game logo and settings both conceal cards and ask before saving and leaving',()=>{
+ const p=page(savedFlop('tap')),{ids}=p,app=ids.get('pocket-app');
+ ids.get('resume-game').onclick();
+ assert.match(app.innerHTML,/<button id="game-home"/);
+ const ready=()=>app.querySelectorAll('[data-command]').find(e=>e.dataset.command==='ready').onclick();
+ ready();ids.get('peek-button').onclick();ids.get('game-home').onclick();
+ assert.equal(ids.get('home-confirm').open,true);
+ assert.match(app.innerHTML,/Pass to/);
+ ids.get('home-cancel').onclick();assert.equal(p.browser.location.pathname,'/play');
+ ready();ids.get('view-table').onclick();ids.get('game-home').onclick();
+ assert.equal(ids.get('home-confirm').open,true);
+ ids.get('home-cancel').onclick();ids.get('settings-open').onclick();
+ assert.equal(ids.get('settings-table').hidden,false);
+ ids.get('tab-display').onclick();assert.equal(ids.get('settings-table').hidden,true);
+ ids.get('tab-play').onclick();assert.equal(ids.get('settings-play').hidden,false);
+ assert.equal(ids.get('save-leave').hidden,false);
+ ids.get('save-leave').onclick();assert.equal(ids.get('settings-panel').open,false);
+ assert.equal(ids.get('home-confirm').open,true);ids.get('home-save').onclick();
+ assert.equal(p.browser.location.pathname,'/');
+ ids.get('resume-game').onclick();assert.match(app.innerHTML,/Pass to/);
 });
 
 test('Hand details needs Peek, clears content on collapse, and resets on a private handoff',()=>{
@@ -983,4 +1022,166 @@ test('Next hand after reviewing results keeps dealing if the tournament clock ti
  assert.equal(next.hand,2);
  assert.equal(next.moves.filter(move=>move.type==='deal').length,4);
  assert.equal(next.phase,'public');
+});
+
+test('one-chip buttons stop at legal limits and the final call warns about public cards',()=>{
+  const p=page(savedFlop('tap')),{ids}=p,app=ids.get('pocket-app');
+  ids.get('resume-game').onclick();
+  const ready=()=>app.querySelectorAll('[data-command]').find(e=>e.dataset.command==='ready').onclick();
+  ready();
+  const before=p.saved,less=ids.get('mp-amount-less'),more=ids.get('mp-amount-more'),raise=ids.get('raise-action');
+  assert.ok(less.disabled);more.onclick();assert.equal(raise.textContent,'Bet 3');
+  less.onclick();assert.ok(less.disabled);
+  for(let i=0;i<16;i++)more.onclick();
+  assert.ok(more.disabled);assert.equal(raise.textContent,'All-in 18');assert.equal(p.saved,before);
+  raise.onclick();assert.doesNotMatch(ids.get('action-description').textContent,/will be revealed/);
+  ids.get('action-confirm').onclick();ready();
+  app.querySelectorAll('[data-bet]').find(e=>e.dataset.bet==='call').onclick();
+  assert.match(ids.get('action-description').textContent,/will be revealed/);
+  assert.doesNotMatch(ids.get('action-description').textContent,/stay hidden/);
+  ids.get('action-cancel').onclick();assert.doesNotMatch(app.innerHTML,/Hole cards are public/);
+});
+
+test('Simulation keeps the selected raise while inspecting the table',async()=>{
+  const {ids}=page(null,true,false,'/simulation');
+  await ids.get('sim-deal').onclick();
+  ids.get('raise-to-more').onclick();
+  assert.equal(ids.get('raise-to').value,'5');
+  ids.get('sim-toggle-bets').onclick();
+  assert.equal(ids.get('sim-bets').hidden,true);
+  ids.get('sim-toggle-bets').onclick();
+  assert.equal(ids.get('sim-bets').hidden,false);
+  assert.equal(ids.get('raise-to').value,'5');
+});
+
+test('three runs keep the river visible until the next deal and allow reopening earlier boards',async()=>{
+  const {ids}=page(savedFlop('tap',true,'allin')),app=ids.get('pocket-app');
+  ids.get('resume-game').onclick();
+  const command=type=>app.querySelectorAll('[data-command]').find(e=>e.dataset.command===type).onclick();
+  for(let i=0;i<2;i++){
+    command('ready');
+    app.querySelectorAll('[data-vote]').find(e=>e.dataset.vote==='3').onclick();
+  }
+  const hidden=()=>[0,1,2].map(i=>ids.get('mp-board-cards-'+i).hidden);
+  const deal=async()=>{command('continue');await new Promise(setImmediate);};
+  assert.deepEqual(hidden(),[false,true,true]);
+  await deal();await deal();
+  assert.deepEqual(hidden(),[false,true,true]);
+  assert.ok(app.innerHTML.includes('Board A · River'));
+  await deal();
+  assert.deepEqual(hidden(),[true,false,true]);
+  assert.ok(app.innerHTML.includes('Board B · Turn'));
+  assert.ok(app.innerHTML.includes('board-brief'));
+  app.querySelectorAll('[data-board-toggle]')[0].onclick();
+  assert.deepEqual(hidden(),[false,false,true]);
+});
+
+test('final casual all-in offers Restart in the popup and lets the table buy back in from review',async()=>{
+  for(const restart of [true,false]){
+    const p=page(savedFlop('tap',true,'allin','6h 2c 7h 3d 4s 8h 9c Kh Qc Jh Ts 9d'));
+    const {ids}=p,app=ids.get('pocket-app');
+    ids.get('resume-game').onclick();
+    const cmd=type=>app.querySelectorAll('[data-command]').find(e=>e.dataset.command===type).onclick();
+    cmd('ready');
+    app.querySelectorAll('[data-vote]').find(e=>e.dataset.vote==='1').onclick();
+    for(let i=0;i<2;i++){cmd('continue');await new Promise(setImmediate);}
+    assert.equal(ids.get('winner-continue').textContent,'Restart');
+    const completed=p.saved;
+    if(restart){
+      ids.get('winner-continue').onclick();
+      assert.equal(p.browser.location.pathname,'/new-game');
+      assert.equal(p.saved,completed);assert.ok(!ids.get('home-confirm').open);
+    }else{
+      ids.get('winner-review').onclick();
+      assert.match(app.innerHTML,/id="restart-game"/);
+      ids.get('settings-open').onclick();
+      ids.get('settings-content').querySelectorAll('[data-add-chips]')[0].onclick();
+      ids.get('action-confirm').onclick();
+      assert.match(app.innerHTML,/data-command="nextHand"/);
+    }
+  }
+});
+
+test('setup size controls keep typed names, open options and the chosen rules',()=>{
+ const {ids}=page(null,true,false,'/new-game');
+ const count=ids.get('mp-count'),options=ids.get('setup-options');
+ options.open=true;
+ ids.get('mp-name-0').value='Alma';
+ ids.get('mp-reveal').value='tap';ids.get('mp-guidance').value='off';
+ ids.get('local-rules-stack').value='3';
+ ids.get('local-rules-stack').oninput();
+ ids.get('local-rules-format').onchange({target:{value:'tournament'}});
+ ids.get('mp-more').onclick();
+ assert.equal(count.value,'5');
+ assert.equal(ids.get('mp-name-0').value,'Alma');
+ assert.equal(ids.get('setup-options').open,true);
+ assert.equal(ids.get('local-rules-levels').hidden,false);
+ assert.equal(ids.get('local-rules-stack-value').textContent,700);
+ assert.match(ids.get('setup-privacy').textContent,/Tap to reveal.*off/);
+ ids.get('mp-name-4').value='Alex';
+ for(let i=0;i<3;i++)ids.get('mp-less').onclick();
+ assert.equal(count.value,'2');assert.ok(ids.get('mp-less').disabled);
+ assert.equal(ids.get('mp-more').disabled,false);
+ count.value='10';count.onchange();
+ assert.ok(ids.get('mp-more').disabled);
+ assert.equal(ids.get('mp-name-4').value,'Alex');
+});
+
+test('setup identifies a blank seat before asking to replace a saved game',()=>{
+ const original=savedFlop(),p=page(original,true,false,'/new-game'),{ids}=p;
+ ids.get('mp-name-2').value='   ';
+ ids.get('match-setup').onsubmit({preventDefault(){}});
+ assert.match(ids.get('name-error').textContent,/seat 3/i);
+ assert.ok(!ids.get('replace-game').open);
+ assert.equal(p.saved,original);
+});
+
+test('Equity seat buttons respect cancellation and restore the count after removing cards',()=>{
+ const p=equityPage(),{ids}=p;
+ assert.ok(ids.get('eq-less').disabled);
+ ids.get('eq-more').onclick();
+ p.pick('p:2:0',['As','Ad']);
+ ids.get('eq-less').onclick();
+ assert.equal(ids.get('eq-count').value,'3');
+ ids.get('eq-remove-cancel').onclick();
+ assert.equal(ids.get('eq-count').value,'3');
+ ids.get('eq-less').onclick();
+ ids.get('eq-remove-confirm').onclick();
+ assert.equal(ids.get('eq-count').value,'2');
+ assert.ok(ids.get('eq-less').disabled);
+ assert.ok(ids.get('eq-reset').disabled);
+});
+
+test('the equity picker allows clearing only a filled slot and names a single river board',()=>{
+ const p=equityPage(),{ids}=p,app=ids.get('pocket-app');
+ const open=()=>app.querySelectorAll('[data-eq-slot]').find(e=>e.dataset.eqSlot==='p:0:0').onclick();
+ open();assert.equal(ids.get('eq-picker-clear').disabled,true);ids.get('eq-picker-close').onclick();
+ p.pick('p:0:0',['Ah','Kh']);
+ open();assert.equal(ids.get('eq-picker-clear').disabled,false);ids.get('eq-picker-close').onclick();
+ p.stage(5);p.pick('b:0',['Ad','Ac','Kd','Kc','7h']);p.pick('p:1:0',['As','Ks']);
+ const w=p.workers.at(-1);
+ w.onmessage({data:{id:w.request.id,result:{exact:true,done:true,total:1,completed:1,players:[{equity:.5,win:0,tie:1},{equity:.5,win:0,tie:1}]}}});
+ assert.match(ids.get('eq-status').innerHTML,/Exact · 1 board</);
+ assert.match(ids.get('eq-result-1').innerHTML,/Tied winner/);
+});
+
+test('Simulation shows the acting hand, keeps the wager on pause and offers a fresh deal after results',async()=>{
+  const {ids}=page(null,true,false,'/simulation');
+  await ids.get('player-less').onclick();
+  await ids.get('player-less').onclick();
+  assert.equal(ids.get('player-less').disabled,true);
+  await ids.get('sim-deal').onclick();
+  assert.match(ids.get('betting-panel').innerHTML,/sim-acting-cards.*data-suit=.*data-suit=/);
+  ids.get('raise-to-more').onclick();
+  const value=ids.get('raise-to').value;
+  ids.get('sim-pause').onclick();
+  assert.equal(ids.get('simulation').dataset.paused,'true');
+  ids.get('sim-pause').onclick();
+  assert.equal(ids.get('raise-to').value,value);
+  ids.get('fold').onclick();ids.get('sim-confirm-yes').onclick();
+  assert.equal(ids.get('sim-again').hidden,false);
+  ids.get('sim-winner-close').onclick();
+  await ids.get('sim-fresh').onclick();
+  assert.equal(ids.get('sim-again').hidden,true);
+  assert.equal(ids.get('remaining').textContent,52);
 });

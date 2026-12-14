@@ -1,5 +1,6 @@
 // Shared presentation only; no local or online game controller.
 const safe=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const chipCount=n=>n+(n===1?' chip':' chips');
 const chipLabel=amount=>Preferences.get().quoteChips?`'${amount}'`:String(amount);
 // The same 24-unit silhouettes drive cards, inline results, and the Home artwork.
 // Heart from the bundled Inter 750 (U+2665), spade and diamond from the game, club from Home.
@@ -17,9 +18,12 @@ const inlineCard=c=>`<span class="inline-card" role="img" aria-label="${cardName
 function card(c,extra='',id='') {
   return `<span ${id?`id="${id}"`:''} class="card ${c?'':'empty'} ${extra}" ${c?`data-suit="${c[1]}"`:''} ${c?`aria-label="${cardName(c)}"`:'aria-label="Empty card slot"'}>${c?`<span>${rankNames[c[0]]||c[0]}</span>${suitMark(c[1])}`:'·'}</span>`;
 }
-function communityMeta(boards,shared,stage,hand=null,betting=true,blinds='1/2'){
+function communityMeta(boards,shared,stage,hand=null,betting=true,blinds='1/2',index=0){
+  // The engine advances to the next run as soon as a river lands.
+  const running=boards.length>1&&stage!=='complete';
+  if(running&&boards[index]?.length===5)stage='river';
   const label={dealing:'Hole cards',preflop:'Preflop',flop:'Flop',turn:'Turn',river:'River',showdown:'Showdown',complete:'Hand complete'}[stage]||stage;
-  return `<span class="board-meta">${hand===null?`${betting?'Blinds '+blinds:'Independent deal'}${boards.length>1?' · '+boards.length+' runs':''}`:`Hand ${hand} · Blinds ${blinds}${boards.length>1?' · '+boards.length+' runs':''}`} ${shared?' · '+shared+' shared':''}<span class="board-stage">${safe(label)}</span></span>`;
+  return `<span class="board-meta">${hand===null?`${betting?'Blinds '+blinds:'Independent deal'}${boards.length>1?' · '+boards.length+' runs':''}`:`Hand ${hand} · Blinds ${blinds}${boards.length>1?' · '+boards.length+' runs':''}`} ${shared?' · '+shared+' shared':''}<span class="board-stage">${running?'Board '+'ABC'[index]+' · ':''}${safe(label)}</span></span>`;
 }
 
 function seatStyle(i,n){
@@ -40,7 +44,14 @@ function seatStyle(i,n){
 function gameRulesHTML(c,prefix,online=false){
   const amounts=[100,300,500,700,1000];
   const choices=(key,title,value,items)=>`<fieldset id="${prefix}-${key}" class="setting-choices"><legend>${title}</legend><div class="choice-row">${items.map(([v,label])=>`<label><input type="radio" name="${prefix}-${key}" value="${v}" ${String(value)===String(v)?'checked':''}><span>${label}</span></label>`).join('')}</div></fieldset>`;
-  return `<section class="game-rules">${choices('format','Game format',c.format,[['casual','Casual'],['tournament','Tournament']])}<label for="${prefix}-stack">Starting chips <output id="${prefix}-stack-value">${c.startingStack}</output></label><input id="${prefix}-stack" type="range" min="0" max="4" step="1" value="${Math.max(0,amounts.indexOf(c.startingStack))}" aria-valuetext="${c.startingStack} chips"><div class="range-labels">${amounts.map(n=>`<span>${n}</span>`).join('')}</div><div id="${prefix}-levels" ${c.format==='tournament'?'':'hidden'}>${choices('minutes','Minutes per blind level',c.levelMinutes,[5,10,15].map(n=>[n,n+' min']))}<p>The group stays fixed. Blinds start at 1/2 and double each level, starting with the next hand.</p></div><p id="${prefix}-casual" ${c.format==='casual'?'':'hidden'}>Add chips or players between hands. Blinds stay at 1/2.</p>${online?choices('clock','Called-clock countdown',c.clockSeconds,[30,60,90].map(n=>[n,n+' sec']))+'<p>A player gets 30 seconds to think before someone can call clock.</p>':''}</section>`;
+  const format=choices('format','Game format',c.format,[['casual','Casual'],['tournament','Tournament']]);
+  const levels=choices('minutes',online?'Minutes per blind level':'Blinds double every',c.levelMinutes,[5,10,15].map(n=>[n,n+' min']));
+  const info=`<div id="${prefix}-levels" ${c.format==='tournament'?'':'hidden'}>${levels}<p>${online?'The group stays fixed. Blinds start at 1/2 and double each level, starting with the next hand.':'Fixed group. Blinds start at 1/2. Increases apply next hand.'}</p></div><p id="${prefix}-casual" ${c.format==='casual'?'':'hidden'}>${online?'Add chips or players between hands. Blinds stay at 1/2.':'Fixed 1/2 blinds. Add chips or players between hands.'}</p>`;
+  const stack=`<label for="${prefix}-stack">Starting chips ${online?`<output id="${prefix}-stack-value">${c.startingStack}</output>`:''}</label>
+    <input id="${prefix}-stack" type="range" min="0" max="4" step="1" value="${Math.max(0,amounts.indexOf(c.startingStack))}" aria-valuetext="${c.startingStack} chips">
+    <div class="range-labels" aria-hidden="true">${amounts.map(n=>`<span>${n}</span>`).join('')}</div>`;
+  const clock=online?choices('clock','Called-clock countdown',c.clockSeconds,[30,60,90].map(n=>[n,n+' sec']))+'<p>A player gets 30 seconds to think before someone can call clock.</p>':'';
+  return `<section class="game-rules">${format}${online?stack+info:info+stack}${clock}</section>`;
 }
 function wireGameRules(prefix,c,changed,online=false){
   const get=id=>document.getElementById(prefix+'-'+id),amounts=[100,300,500,700,1000];
@@ -81,3 +92,113 @@ const uiIcons={
   settings:'<path d="M10 3h4l.7 2.6 2 .9 2.4-1.1 2 3.4-1.9 1.9v2.6l1.9 1.9-2 3.4-2.4-1.1-2 .9L14 21h-4l-.7-2.6-2-.9-2.4 1.1-2-3.4 1.9-1.9v-2.6L3 8.8l2-3.4 2.4 1.1 2-.9z"/><circle cx="12" cy="12" r="3"/>'
 };
 const uiIcon=name=>`<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${uiIcons[name]}</svg>`;
+
+// A phone slider can have more chip values than physical pixels.
+function wagerRange(id,legal,description){
+  const {min,max,canRaise}=legal;
+  return `<div class="chip-adjust"><button type="button" id="${id}-less" aria-label="Decrease by one chip">−</button>
+    <div><label class="visually-hidden" for="${id}">Bet size</label><input id="${id}" type="range" min="${min}" max="${max}" step="1" value="${min}" ${canRaise&&min<max?'':'disabled'} aria-describedby="${description}">
+    <div class="range-labels"><span>Min · ${min}</span><span>Max · ${max}</span></div></div>
+    <button type="button" id="${id}-more" aria-label="Increase by one chip">+</button></div>`;
+}
+function wireWager(slider,less,more,{min,max},update){
+  const sync=()=>{
+    less.disabled=slider.disabled||Number(slider.value)<=min;
+    more.disabled=slider.disabled||Number(slider.value)>=max;
+    update();
+  };
+  for(const [control,delta] of [[less,-1],[more,1]]){
+    control.onclick=()=>{
+      if(control.disabled)return;
+      slider.value=String(Math.max(min,Math.min(max,Number(slider.value)+delta)));
+      sync();
+    };
+  }
+  slider.oninput=sync;
+  sync();
+}
+
+// Stable seat numbers distinguish names with the same visible prefix.
+function seatName(name,index){
+  const number=name==='Player '+(index+1)?'':`<span class="seat-number">#${index+1}</span> `;
+  return `<strong class="seat-identity" title="${safe(name)}">${number}${safe(name)}</strong>`;
+}
+
+// Keep a landed river readable through its pause. Follow the next board when its deal begins.
+function boardDisclosure(){
+  let current=-1,count=0;
+  const hidden=new Set();
+  return {
+    reset(){current=-1;count=0;hidden.clear();},
+    follow(boards,index,opening=false){
+      if(current!==index||count!==boards.length){
+        current=index;count=boards.length;hidden.clear();
+        boards.forEach((_,i)=>{if(i!==index)hidden.add(i);});
+      }
+      if(opening)hidden.delete(index);
+    },
+    toggle(index){
+      if(hidden.has(index))hidden.delete(index);else hidden.add(index);
+      return hidden.has(index);
+    },
+    has:index=>hidden.has(index)
+  };
+}
+function potLabel(pot,awards){
+  return awards?'Awarded '+chipLabel(awards.reduce((sum,n)=>sum+n,0)):'Pot '+chipLabel(pot);
+}
+function boardSummary(shares,nameAt){
+  const paid=shares?.filter(s=>s&&s.amount!==0);
+  if(!paid?.length)return '';
+  const names=[...new Set(paid.flatMap(s=>s.winners))].map(nameAt);
+  const amount=paid.reduce((sum,s)=>sum+(s.amount||0),0);
+  return names.join(' & ')+(amount?' · '+chipLabel(amount):'');
+}
+function boardLine(prefix,index,board,shared,hidden,summary,verdict){
+  const key=prefix+'-board-',label='ABC'[index],cardPrefix=prefix==='mp'?'mp-board-':'board-';
+  const brief=summary?`<b class="board-brief">${safe(summary)}</b>`:'';
+  const cells=Array.from({length:5},(_,i)=>card(board[i],i<shared?'shared':'',cardPrefix+index+'-'+i)).join('');
+  return `<div class="board-line"><button class="board-name board-toggle" data-board-toggle="${index}" aria-label="Board ${label}${summary?', '+safe(summary):''}" aria-expanded="${!hidden}" aria-controls="${key}cards-${index} ${key}result-${index}">${label}<span aria-hidden="true"></span>${brief}</button><div id="${key}cards-${index}" class="board-cards" ${hidden?'hidden':''}>${cells}</div></div><div id="${key}result-${index}" ${hidden?'hidden':''}>${verdict}</div>`;
+}
+function wireBoardLines(container,prefix,disclosure){
+  container.querySelectorAll('[data-board-toggle]').forEach(el=>el.onclick=()=>{
+    const index=Number(el.dataset.boardToggle),hidden=disclosure.toggle(index);
+    el.setAttribute('aria-expanded',String(!hidden));
+    for(const part of ['cards','result'])document.getElementById(prefix+'-board-'+part+'-'+index).hidden=hidden;
+  });
+}
+
+// Only supply revealed, winning hands. A fold win never needs the player's cards.
+function winnerSummary({winners,boards,nameAt,handAt,awards,showdown,gameOver=false}){
+  const single=winners.length===1;
+  const title=single?nameAt(winners[0])+(gameOver?' wins the game!':' wins!'):awards?'Pot winners':'Winning hands';
+  let html='';
+  if(awards){
+    const reward=i=>`<span class="reward">+${chipLabel(awards[i])} ${awards[i]===1?'chip':'chips'}</span>`;
+    html=single?reward(winners[0]):winners.map(i=>`<div class="reward-row"><strong>${safe(nameAt(i))}</strong>${reward(i)}</div>`).join('');
+  }
+  if(!showdown)return {title,html:html+'<p>Everyone else folded.</p>'};
+  for(const [j,indices] of boards.entries()){
+    const groups=new Map();
+    for(const i of new Set(indices)){
+      const hand=handAt(i,j);
+      if(!hand)continue;
+      const cards=hand.cards.map(c=>c.card||c);
+      const key=cards.slice().sort().join(' ');
+      if(!groups.has(key))groups.set(key,{cards,category:hand.category,names:[]});
+      groups.get(key).names.push(nameAt(i));
+    }
+    for(const {cards,category,names} of groups.values()){
+      const label=safe(names.join(' & ')),rank=safe(category);
+      const five=`<div class="winning-row">${cards.map(c=>card(c)).join('')}</div>`;
+      if(boards.length===1&&groups.size===1){
+        if(!single&&!awards)html+=`<p>${label}</p>`;
+        html+=`<h3 class="winning-rank">${rank}</h3>${five}`;
+      }else{
+        const board=boards.length>1?`<b>Board ${'ABC'[j]}</b>`:'';
+        html+=`<details class="winning-run"><summary>${board}<span>${label}<small>${rank}</small></span></summary>${five}</details>`;
+      }
+    }
+  }
+  return {title,html};
+}

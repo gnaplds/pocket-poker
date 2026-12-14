@@ -7,10 +7,18 @@ const Routes=(()=>{
     if(current==='/dealing-prototype.html'||current==='/index.html')current='/';
     history.replaceState({pocketIndex:index},'',current);
     const screen=path=>Object.keys(paths).find(key=>paths[key]===path)||'notfound';
-    function go(next,replace=false){
+    function go(next,replace=false,lesson){
       const path=paths[next]||'/';
-      if(!replace&&path===current)return;
-      const commit=()=>{if(!replace)index++;current=path;history[replace?'replaceState':'pushState']({pocketIndex:index},'',path);enter(next);current=location.pathname;};
+      if(!replace&&path===current&&!lesson)return;
+      const commit=()=>{
+        if(!replace)index++;
+        current=path;
+        // Keep the menu one Back away, even on a fresh visit to /tutorial.
+        const entry=lesson?{pocketIndex:index,lesson}:{pocketIndex:index};
+        history[replace?'replaceState':'pushState'](entry,'',path);
+        enter(next,lesson);
+        current=location.pathname;
+      };
       guard(commit);
     }
     window.addEventListener('popstate',event=>{
@@ -18,7 +26,7 @@ const Routes=(()=>{
       const nextIndex=event.state?.pocketIndex;
       if(!Number.isInteger(nextIndex))return;
       const path=location.pathname.replace(/\/+$/,'')||'/',delta=nextIndex-index;
-      if(approved){approved=false;index=nextIndex;current=path;enter(screen(path));current=location.pathname;return;}
+      if(approved){approved=false;index=nextIndex;current=path;enter(screen(path),event.state.lesson);current=location.pathname;return;}
       if(!delta)return;
       restoring=true;pending={delta};history.go(-delta);
     });

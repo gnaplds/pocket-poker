@@ -14,7 +14,7 @@ const names=Array.from({length:10},(_,i)=>'Player '+(i+1));
 const name=i=>names[i]||('Player '+(i+1));
 
 let state=Poker.create(4,shuffled(),true),playing=false,busy=false,guideBusy=false,playbackId=0;
-let notice='20 chips each; 1/2 blinds posted. Player 1 has the button. Deal the hole cards, then control the highlighted player.';
+let notice='All hands will be face up.';
 let guideKey='normal',guideStep=0,simPending=null,simPendingCancel=null,simPaused=false,simCelebrated=false,simPrepared=false;
 $('reduce').value=Preferences.get().motion;
 $('speed').value=String(Preferences.get().speed);
@@ -66,7 +66,7 @@ function simulationPercent(i,details=false){
 }
 function renderSimulationEquity(){
   const status=$('sim-equity-status');
-  const text=simEquity.status==='incomplete'?'Hand equity appears after the hole cards are dealt.':simEquity.status==='dealing'?'Hand equity waits for the completed street.':simEquity.status==='cancelled'?'Calculation cancelled.':simEquity.status==='error'?simEquity.error:simEquity.results.map((r,j)=>r?`Board ${'ABC'[j]} · ${r.exact?(r.done?'Exact':'Enumerating'):'Estimated'} · ${r.completed.toLocaleString()} / ${r.total.toLocaleString()} boards`:'').join(' · ')||'Calculating hand equity…';
+  const text=simEquity.status==='incomplete'?'Hand equity appears after the hole cards are dealt.':simEquity.status==='dealing'?'Hand equity waits for the completed street.':simEquity.status==='cancelled'?'Calculation cancelled.':simEquity.status==='error'?simEquity.error:simEquity.results.map((r,j)=>r?`Board ${'ABC'[j]} · ${r.exact?(r.done?'Exact':'Enumerating'):'Estimated'} · ${r.done?'':r.completed.toLocaleString()+' / '}${r.total.toLocaleString()} ${r.total===1?'board':'boards'}`:'').join(' · ')||'Calculating hand equity…';
   const action=simEquity.status==='running'?'cancel':['cancelled','error'].includes(simEquity.status)?'retry':'';
   if(status.dataset.action===action&&$('sim-equity-progress'))$('sim-equity-progress').textContent=text;
   else {const aboutOpen=$('sim-equity-about')?.open;status.dataset.action=action;status.innerHTML=`<p id="sim-equity-progress">${safe(text)}</p>${action?`<button id="sim-equity-${action}">${action==='cancel'?'Cancel calculation':'Calculate again'}</button>`:''}<details id="sim-equity-about"${aboutOpen?' open':''}><summary>About hand equity</summary><p>Hand equity compares all non-folded hands in one equal pot, not actual chip payouts or side pots. Estimates may vary.</p></details>`;}
@@ -82,9 +82,21 @@ function replaceSimulation(action){
   playing=false;playbackId++;
   return new Promise(resolve=>simConfirm(async()=>{await action();resolve(true);},'Replace this unfinished practice deal? Its cards and bets will be reset.',()=>resolve(false),'Replace deal'));
 }
-function simBoardVerdict(j){
+const simBoards=boardDisclosure();
+function renderBoards(index=state.log.at(-1)?.board??0,opening=false){
+  simBoards.follow(state.boards,index,opening);
+  const pots=state.betting&&state.boards.some(b=>b.length===5)&&!waiting()?Poker.potResults(state):null;
+  $('boards').innerHTML=state.boards.map((b,j)=>{
+    let summary='';
+    if(state.boards.length>1&&b.length===5){
+      summary=boardSummary(pots?pots.map(p=>p.shares[j]):[activeResult(b)],name);
+    }
+    return boardLine('sim',j,b,state.shared,simBoards.has(j),summary,simBoardVerdict(j,pots));
+  }).join('');
+  wireBoardLines($('boards'),'sim',simBoards);
+}
+function simBoardVerdict(j,pots){
   if(state.boards[j].length!==5||waiting())return '';
-  const pots=state.betting?Poker.potResults(state):null;
   if(pots)return '<div class="board-verdict" role="status">'+pots.map((p,k)=>{const share=p.shares[j];return share?`<div class="board-payout"><div>${pots.length>1?`<span class="payout-label">${k?'Side pot '+k:'Main pot'}</span>`:''}<strong>${share.winners.map(i=>safe(name(i))).join(' &amp; ')}</strong> ${share.winners.length>1?'tie':'wins'}</div><span class="payout-amount">${share.amount} chips</span></div>`:'';}).join('')+(state.stage!=='complete'?'<small>Paid after all boards finish.</small>':'')+'</div>';
   const r=activeResult(state.boards[j]);return '<div class="board-verdict" role="status">'+r.winners.map(i=>safe(name(i))).join(' &amp; ')+(r.winners.length>1?' tie':' wins')+'</div>';
 }
@@ -100,19 +112,35 @@ function winningCards(hole,board,key){
 }
 function winsBoard(s,i,j){return s.stage==='complete'&&!s.betting?.folded[i]&&(s.betting?Poker.potResults(s)?.some(p=>p.shares[j]?.winners.includes(i)):activeResult(s.boards[j])?.winners.includes(i));}
 function resultsHTML(){
-  return state.hands.map((h,i)=>`<details class="player-result"><summary><strong>${safe(name(i))}</strong>${state.betting?.folded[i]?' · Folded':''}${simulationOutcome(i)?`<span class="result-outcome ${simulationOutcome(i).won?'outcome-winner':''}">${simulationOutcome(i).label}</span>`:''}</summary><div class="sim-player-overview"><div class="hole-cards">${[0,1].map(j=>card(h[j])).join('')}</div><div id="sim-equity-detail-${i}" class="sim-equity-detail"></div></div>${state.boards.map((board,j)=>{const r=activeResult(board);return r?`<h3>${state.twice?'Board '+('ABC'[j])+' · ':''}${r.hands[i].category}</h3>${winsBoard(state,i,j)?winningCards(h,board,`sim-${i}-${j}`):`<small>Best five cards</small><div class="best-cards">${r.hands[i].cards.map(c=>card(c,'small-card')).join('')}</div>`}`:'<p class="minor">Complete the flop to see the best five cards.</p>';}).join('')}</details>`).join('');
+  return state.hands.map((h,i)=>{
+    const outcome=simulationOutcome(i);
+    const preview=h.length===2?`<span class="sim-pair">${h.map(c=>card(c)).join('')}</span>`:'';
+    return `<details class="player-result"><summary><strong>${safe(name(i))}</strong>${preview}${outcome?`<span aria-label="${state.betting?.folded[i]?'Folded, '+outcome.label:outcome.label}" class="result-outcome ${outcome.won?'outcome-winner':''}">${state.betting?.folded[i]?'Folded':outcome.label}</span>`:state.betting?.folded[i]?'Folded':''}</summary><div class="sim-player-overview"><div class="hole-cards">${[0,1].map(j=>card(h[j])).join('')}</div><div id="sim-equity-detail-${i}" class="sim-equity-detail"></div></div>${state.boards.map((board,j)=>{const r=activeResult(board);return r?`<h3>${state.twice?'Board '+('ABC'[j])+' · ':''}${r.hands[i].category}</h3>${winsBoard(state,i,j)?winningCards(h,board,`sim-${i}-${j}`):`<small>Best five cards</small><div class="best-cards">${r.hands[i].cards.map(c=>card(c,'small-card')).join('')}</div>`}`:j===0?'<p class="minor">Best five cards appear on the flop.</p>':'';}).join('')}</details>`;
+  }).join('');
 }
 function celebrateSimulation(){
   if(state.stage!=='complete'||simCelebrated||$('simulation').hidden)return;
   simCelebrated=true;
   const winners=state.betting?state.betting.awards.flatMap((v,i)=>v?[i]:[]):[...new Set(state.boards.flatMap(b=>activeResult(b).winners))];
-  $('sim-winner-summary').innerHTML='<p>'+winners.map(i=>safe(name(i))).join(' &amp; ')+(winners.length===1?' wins':' share the wins')+'</p>'+state.boards.map((_,j)=>simBoardVerdict(j)?'<h3>Board '+('ABC'[j])+'</h3>'+simBoardVerdict(j):'').join('');
-  FX.winner($('sim-winner'),{mode:'sim',pots:state.betting?Poker.potResults(state):[],showdown:!state.betting||state.betting.folded.filter(f=>!f).length>1});
+  const showdown=!state.betting||state.betting.folded.filter(f=>!f).length>1;
+  const summary=winnerSummary({
+    winners,awards:state.betting?.awards,nameAt:name,showdown,
+    boards:state.boards.map((board,j)=>state.betting?state.betting.pots.flatMap(p=>p.shares[j]?.amount?p.shares[j].winners:[]):activeResult(board).winners),
+    handAt:(i,j)=>Poker.rank([...state.hands[i],...state.boards[j]])
+  });
+  $('sim-winner-title').textContent=summary.title;
+  $('sim-winner-summary').innerHTML=summary.html;
+  $('sim-winner-summary').scrollTop=0;
+  FX.winner($('sim-winner'),{mode:'sim',pots:state.betting?.pots||[],showdown});
   if(!Preferences.reduced())$('sim-celebration').innerHTML=`<div class="hand-confetti" aria-hidden="true">${Array.from({length:36},(_,i)=>`<i style="--x:${i*37%100}%;--drift:${(i%7-3)*30}px;--delay:${i%8*.06}s;--spin:${180+i*29}deg;--color:${['var(--gold)','var(--raise-fill)','var(--fold-fill)','var(--call-fill)'][i%4]}"></i>`).join('')}</div>`;
 }
-$('sim-winner-close').onclick=()=>{$('sim-winner').close();$('sim-celebration').innerHTML='';$('shuffle').focus();};
+$('sim-winner-close').onclick=()=>{$('sim-winner').close();$('sim-celebration').innerHTML='';$('sim-repeat').focus({preventScroll:true});$('sim-table-start').scrollIntoView({block:'start'});};
 
 function render() {
+  document.querySelectorAll('[data-name]').forEach(input=>{input.parentElement.hidden=Number(input.dataset.name)>=state.players;});
+  $('sim-again').hidden=state.stage!=='complete';
+  $('sim-mode-hint').textContent=state.betting?'Play every seat with 20 chips each and 1/2 blinds.':'Watch the cards and compare hands without betting.';
+  $('deal-only').checked=!state.betting;
   $('players').dataset.count=String(state.players);
   $('simulation').dataset.reduced=String(Preferences.reduced());$('sim-winner').style.animation=Preferences.reduced()?'none':'';
   const status=$('notice');
@@ -122,15 +150,15 @@ function render() {
     status.textContent=' → '+destination(notice.event)+'.'+notice.detail;
     status.insertAdjacentHTML('afterbegin',`Card ${notice.event.position}: ${inlineCard(notice.event.card)}`);
   }
-  $('sim-pot').textContent=state.betting?'Pot '+chipLabel(state.betting.pot):'Deal-only mode';
-  $('stage').innerHTML=communityMeta(state.boards,state.shared,state.stage,null,!!state.betting);
-  $('boards').innerHTML=state.boards.map((b,j)=>`<div class="board-line"><div class="board-name">${'ABC'[j]}</div><div class="board-cards">${Array.from({length:5},(_,i)=>card(b[i],i<state.shared?'shared':'',`board-${j}-${i}`)).join('')}</div></div>${simBoardVerdict(j)}`).join('');
+  $('sim-pot').textContent=state.betting?potLabel(state.betting.pot,state.betting.settled?state.betting.awards:null):'Deal only';
+  $('stage').innerHTML=communityMeta(state.boards,state.shared,state.stage,null,!!state.betting,'1/2',state.log.at(-1)?.board??0);
+  renderBoards();
   const allResults=state.boards.map(activeResult);
   $('players').innerHTML=`<div class="mp-center"><div id="deck-source" class="deck-stack">${suitMark('s')}</div><span id="burn-target" class="burn-slot">${state.burns.length}</span><p><strong id="remaining">${52-state.cursor}</strong> in deck</p></div>`+state.hands.map((h,i)=>{
     const outcome=simulationOutcome(i),winner=outcome?.won;
     const action=state.betting?.actions[i],color=action?.kind==='all'?'gold':action?.kind==='fold'?'red':action?.kind==='raise'?'blue':action?.kind==='call'&&state.betting.paid[i]===state.betting.currentBet?'green':'neutral';
     const labels=allResults.map((r,b)=>r?`${state.twice?('ABC'[b]+': '):''}${r.hands[i].category}`:'').filter(Boolean);
-    return `<div class="seat mp-seat action-${color} ${winner?'seat-winner':outcome?'seat-loser':''} ${state.betting?.actor===i?'acting':''} ${state.betting?.folded[i]?'folded':''}" style="${seatStyle(i,state.players)}">${state.betting?.folded[i]?`<div class="fold-marker"><strong>${safe(name(i))}</strong><span>${state.betting.stacks[i]} chips</span><span>Folded</span></div>`:''}${actingSeatOutline()}<span class="seat-turn">${state.betting?.actor===i&&!outcome?'Acting':''}</span><div class="seat-name">${safe(name(i))}${i===0?'<span class="dealer" title="Dealer button">D</span>':''}</div><div class="seat-position">${Poker.positions(state.players)[i]}</div><div class="hole-cards">${[0,1].map(j=>card(h[j],'',`hole-${i}-${j}`)).join('')}</div><div class="seat-stack">${state.betting?state.betting.stacks[i]+' chips'+(action?'<span class="seat-action">'+safe(action.text)+'</span>':state.betting.paid[i]?' · '+state.betting.paid[i]+' in':''):''}</div><div class="seat-cat">${labels.join('<br>')}</div><div id="sim-equity-seat-${i}" class="sim-equity-seat"></div></div>`;
+    return `<div class="seat mp-seat action-${color} ${winner?'seat-winner':outcome?'seat-loser':''} ${state.betting?.actor===i?'acting':''} ${state.betting?.folded[i]?'folded':''}" style="${seatStyle(i,state.players)}">${state.betting?.folded[i]?`<div class="fold-marker">${seatName(name(i),i)}<span>${state.betting.stacks[i]} chips</span><span>Folded</span></div>`:''}${actingSeatOutline()}<span class="seat-turn">${state.betting?.actor===i&&!outcome?'Acting':''}</span><div class="seat-name">${seatName(name(i),i)}${i===0?'<span class="dealer" title="Dealer button">D</span>':''}</div><div class="seat-position">${Poker.positions(state.players)[i]}</div><div class="hole-cards">${[0,1].map(j=>card(h[j],'',`hole-${i}-${j}`)).join('')}</div><div class="seat-stack">${state.betting?state.betting.stacks[i]+' chips'+(action?'<span class="seat-action">'+safe(action.text)+'</span>':state.betting.paid[i]?' · '+state.betting.paid[i]+' in':''):''}</div><div class="seat-cat">${labels.join('<br>')}</div><div id="sim-equity-seat-${i}" class="sim-equity-seat"></div></div>`;
   }).join('');
   $('table-foot').textContent=state.twice?(state.shared?'Dotted cards are shared, not drawn twice. ':'')+'Finish boards in order: '+state.boards.map((_,i)=>'ABC'[i]).join(', ')+'.':'Two clockwise passes • burn before every new street';
   const expanded=[...$('results').querySelectorAll('details')].map(el=>el.open);
@@ -142,12 +170,14 @@ function render() {
   $('log').innerHTML=state.log.map(e=>`<li><strong>${inlineCard(e.card)}</strong> → ${safe(destination(e))}</li>`).join('');
   renderBetting();controls();renderGuide();syncSimulationEquity();celebrateSimulation();
   $('remaining').textContent=52-state.cursor;
+  $('sim-history').hidden=!state.betting;
   $('sim-history').innerHTML='<h2>Betting history</h2>'+Match.historyRounds(state).map(round=>`<section class="history-round"><h3>${safe(round.label)}</h3>${round.actions.length?'<ol>'+round.actions.map(e=>`<li>${safe(name(e.player))}: ${safe(e.text)}</li>`).join('')+'</ol>':'<p>No betting</p>'}</section>`).join('');
 }
 function controls() {
   $('simulation').dataset.tableState=state.stage==='complete'?'result':busy||playing?'dealing':waiting()?'turn':'ready';
-  $('sim-street-actions').hidden=waiting()&&!simPaused;
-  $('notice').hidden=waiting()&&!simPaused;
+  $('sim-street-actions').hidden=waiting()||simPaused;
+  $('simulation').dataset.paused=String(simPaused);
+  $('notice').hidden=waiting()||simPaused;
   const board=state.boards[state.board],street=state.queue[0]?.stage||(board.length===0?'flop':board.length===3?'turn':'river');$('sim-deal').textContent=state.stage==='complete'?'Hand complete':state.stage==='dealing'?'Deal hole cards':(state.queue.length?'Finish ':'Deal ')+street+(state.twice?' · Board '+('ABC'[state.board]):'');
   $('sim-deal').disabled=simPaused||busy||playing||guideBusy||waiting()||state.stage==='complete';
   $('next').disabled=simPaused||busy||playing||guideBusy||waiting()||state.stage==='complete';
@@ -156,7 +186,9 @@ function controls() {
   $('play').textContent=playing?'Pause':busy?'Finishing card…':'Play';
   $('shuffle').disabled=busy||guideBusy; $('replay').disabled=busy||guideBusy;
   $('betting-mode').disabled=busy||playing||guideBusy;
-  $('player-count').disabled=busy||playing||guideBusy;
+  $('deal-only').disabled=$('player-count').disabled=busy||playing||guideBusy;
+  $('player-less').disabled=$('player-count').disabled||state.players<=2;
+  $('player-more').disabled=$('player-count').disabled||state.players>=10;
   document.querySelectorAll('[data-guide]').forEach(b=>b.disabled=simPaused||busy||playing||guideBusy);
 }
 function invalidateGuide(){guideStep=0;}
@@ -173,19 +205,25 @@ async function animateCard(event,nextState) {
 }
 async function oneCard() {
   if(simPaused||busy||waiting()||state.stage==='complete') return;
-  if(!state.log.length||state.log.at(-1).end)$('sim-table-start').scrollIntoView({block:'start',behavior:'instant'});
   busy=true;stopSimulationEquity('dealing');renderSimulationEquity();controls();
+  if(!state.log.length||state.log.at(-1).end)$('sim-table-start').scrollIntoView({block:'start',behavior:'instant'});
   const next=Poker.next(state),event=next.log.at(-1),unlock=FX.lockDealing();
   try {
+    if(event.kind==='burn'||event.kind==='board'&&simBoards.has(event.board))renderBoards(event.board,true);
     await animateCard(event,next);
     state=next;
     notice={event,detail:''};
     if(event.end&&state.stage!=='complete') {
       playing=false;
-      notice.detail+=waiting()?' Betting: '+name(state.betting.actor)+' to act.':' Stage complete. Inspect the hands, continue, or choose 1–3 runs.';
+      notice.detail+=waiting()?' Betting: '+name(state.betting.actor)+' to act.':' Stage complete.';
     }
     if(state.stage==='complete'){playing=false;notice.detail+=' Deal complete. See the winners for each board below.';}
-  } finally {busy=false;render();unlock();}
+  } finally {
+    busy=false;render();unlock();
+    // The action panel returns at street boundaries, resizing the scroll area.
+    if(event.end && !$('simulation').hidden && !simPaused)
+      $('sim-table-start').scrollIntoView({block:'start',behavior:'instant'});
+  }
 }
 async function prepareSimulation(){
  if(!FX.enhanced||simPrepared)return true;
@@ -203,6 +241,7 @@ async function play(){
   }finally{unlock();controls();}
 }
 function reset(players,deck,message){
+  simBoards.reset();
   FX.clear();FX.resetHighlights();simPrepared=false;stopSimulationEquity('incomplete');simEquity.key='';simCelebrated=false;$('sim-winner').close();$('sim-celebration').innerHTML='';playing=false;simPaused=false;playbackId++;state=Poker.create(players,deck,$('betting-mode').checked);$('player-count').value=String(players);
   notice=message;render();
 }
@@ -232,23 +271,39 @@ const guides={
 function load(key){return replaceSimulation(()=>{$('betting-mode').checked=false;const ex=examples[key];reset(ex.players,ex.deck,'Fixed walkthrough deck loaded. This order makes the example repeatable.');});}
 function renderBetting() {
   const b=state.betting;
+  const pause=simPaused?'<button id="sim-pause">Resume simulation</button>':'<button id="sim-pause" aria-label="Pause simulation" title="Pause simulation"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><rect x="3" y="2" width="4" height="14" rx="1"/><rect x="11" y="2" width="4" height="14" rx="1"/></svg></button>';
   let body='';
   if(b?.settled)body+=`<p>${b.awards.flatMap((v,i)=>v?[`${safe(name(i))} receives ${v} chips`]:[]).join(' · ')}.</p><p class="minor">New deal resets every stack to 20.</p>`;
   else if(b?.actor!==null&&b?.actor!==undefined){
     const i=b.actor,l=Poker.legal(state);
-    body+=`<h2>${safe(name(i))} · ${Poker.positions(state.players)[i]}</h2><p>${b.stacks[i]} chips left · ${l.owed?l.call+' to call':'Nothing to call'}</p><div class="action-row betting-actions"><button id="fold" data-bet="fold">Fold</button><button id="call-check" data-bet="${l.owed?'call':'check'}" class="${l.owed&&l.call===b.stacks[i]?'confirm-all':'primary'}">${l.owed?'Call '+chipLabel(l.call):'Check'}</button></div><div class="raise-slider"><label class="visually-hidden" for="raise-to">Bet size</label><input id="raise-to" type="range" min="${l.min}" max="${l.max}" step="1" value="${l.min}" aria-describedby="sim-raise-selection" ${l.canRaise&&l.min<l.max?'':'disabled'}><div class="range-labels"><span>Min · ${l.min}</span><span>Max · ${l.max}</span></div><button id="raise" ${l.canRaise?'':'disabled'}>Raise</button></div><p id="sim-raise-selection" class="minor"></p>`;
+    body+=`<div class="sim-turn-heading"><div class="sim-acting-cards">${state.hands[i].map(c=>card(c)).join('')}</div><div class="sim-actor"><h2>${safe(name(i))} <span class="seat-position">${Poker.positions(state.players)[i]}</span></h2><p>${b.stacks[i]} chips left · ${l.owed?l.call+' to call':'Nothing to call'}</p></div>
+      <button type="button" id="sim-toggle-bets" aria-expanded="true" aria-controls="sim-bets">View table</button>${pause}</div>
+      <div id="sim-bets"><div class="action-row betting-actions"><button id="fold" data-bet="fold">Fold</button><button id="call-check" data-bet="${l.owed?'call':'check'}" class="${l.owed&&l.call===b.stacks[i]?'confirm-all':'primary'}">${l.owed?'Call '+chipLabel(l.call):'Check'}</button></div><div class="raise-slider" ${l.canRaise?'':'hidden'}>${wagerRange('raise-to',l,'sim-raise-selection')}<button id="raise" ${l.canRaise?'':'disabled'}>Raise</button><p id="sim-raise-selection" class="minor"></p></div>`;
   }
-  body+='<div class="action-row"><button id="sim-pause">'+(simPaused?'Resume simulation':'Pause simulation')+'</button></div>';
-  $('betting-panel').innerHTML=body;
-  $('sim-pause').onclick=()=>{simPaused=!simPaused;playing=false;playbackId++;render();};
+  if(!waiting())body+=pause;
+  $('betting-panel').innerHTML=body+(waiting()?'</div>':'');
+  $('sim-pause').onclick=()=>{
+    const amount=waiting()?$('raise-to').value:null;
+    simPaused=!simPaused;playing=false;playbackId++;render();
+    if(amount!==null){$('raise-to').value=amount;$('raise-to').oninput();}
+    $('sim-pause').focus({preventScroll:true});
+  };
   if(b?.actor!==null&&b?.actor!==undefined){
     const l=Poker.legal(state),i=b.actor;
-    const update=()=>{const value=Number($('raise-to').value),all=value===l.max;$('raise').textContent=all?'All-in '+chipLabel(b.stacks[i]):(b.currentBet?'Raise to ':'Bet ')+chipLabel(value);$('raise').dataset.bet=all?'all':'raise';$('sim-raise-selection').innerHTML='<strong>Pay '+(value-b.paid[i])+' chips now</strong><span>'+value+' total this round</span>'; $('raise-to').setAttribute('aria-valuetext','Pay '+(value-b.paid[i])+' chips now; '+value+' total this round');};
-    $('raise-to').oninput=update;update();
+    const toggle=$('sim-toggle-bets'),bets=$('sim-bets');
+    toggle.onclick=()=>{
+      bets.hidden=!bets.hidden;
+      toggle.setAttribute('aria-expanded',String(!bets.hidden));
+      toggle.textContent=bets.hidden?'Show actions':'View table';
+      if(bets.hidden)$('sim-table-start').scrollIntoView({block:'start',behavior:'instant'});
+    };
+    const update=()=>{const value=Number($('raise-to').value),all=value===l.max;$('raise').textContent=all?'All-in '+chipLabel(b.stacks[i]):(b.currentBet?'Raise to ':'Bet ')+chipLabel(value);$('raise').dataset.bet=all?'all':'raise';$('sim-raise-selection').innerHTML='<strong>Pay '+chipCount(value-b.paid[i])+' now</strong><span>'+value+' total this round</span>'; $('raise-to').setAttribute('aria-valuetext','Pay '+chipCount(value-b.paid[i])+' now; '+value+' total this round');};
+
     const ask=(action,amount)=>simConfirm(()=>wager(action,amount),name(i)+': '+(action==='raise'?($('raise').textContent+'?'):action==='call'?'Call '+chipLabel(l.call)+' chips?':action==='fold'?'Fold this hand?':'Check without adding chips?'),null,action==='fold'?'Fold hand':action==='call'&&l.call===b.stacks[i]||action==='raise'&&amount===l.max?'Go all-in · '+chipLabel(b.stacks[i])+' chips':action==='call'?'Call '+chipLabel(l.call)+' chips':action==='raise'?$('raise').textContent+' chips':'Check');
     $('fold').onclick=()=>ask('fold');$('call-check').onclick=()=>ask(l.owed?'call':'check');$('raise').onclick=()=>ask('raise',Number($('raise-to').value));
     for(const id of ['fold','call-check','raise','raise-to'])if(simPaused||busy||playing||guideBusy)$(id).disabled=true;
     $('raise').disabled=simPaused||busy||playing||guideBusy||!l.canRaise;
+    wireWager($('raise-to'),$('raise-to-less'),$('raise-to-more'),l,update);
   }
 }
 function simConfirm(action,text,onCancel,label){simPending=action;simPendingCancel=onCancel;$('sim-confirm-yes').textContent=label;$('sim-confirm-yes').className=/^(Fold|Replace)/.test(label)?'danger':label.startsWith('Go all-in')?'confirm-all':/^(Raise|Bet)/.test(label)?'confirm-raise':label.startsWith('Call')?'confirm-call':'primary';$('sim-confirm-title').textContent=label==='Replace deal'?'Replace deal?':label==='Fold hand'?'Fold hand?':label==='Check'?'Check turn?':label.startsWith('Go all-in')?'Commit all chips?':label.startsWith('Call')?'Call bet?':label.startsWith('Raise')?'Raise bet?':'Place bet?';$('sim-confirm-text').textContent=text.replace(/\?$/,'.')+(label==='Fold hand'?' Committed chips stay in the pot; this player leaves the hand.':label==='Replace deal'?'':' This ends the player’s turn.');$('sim-confirm').showModal();}
@@ -279,16 +334,33 @@ function renderGuide(){
 }
 $('name-editor').innerHTML=names.map((n,i)=>`<label>Seat ${i+1}<input data-name="${i}" value="${safe(n)}" maxlength="20" aria-label="Seat ${i+1} name"></label>`).join('');
 document.querySelectorAll('[data-name]').forEach(el=>el.onchange=()=>{names[Number(el.dataset.name)]=el.value.trim().slice(0,20)||('Player '+(Number(el.dataset.name)+1));el.value=names[Number(el.dataset.name)];render();});
-$('betting-mode').onchange=()=>{const enabled=$('betting-mode').checked;$('betting-mode').checked=!!state.betting;return replaceSimulation(()=>{$('betting-mode').checked=enabled;invalidateGuide();reset(state.players,state.deck,'Mode changed. Same deck, fresh 20-chip deal.');});};
+$('deal-only').onchange=$('betting-mode').onchange=()=>{
+  const enabled=$('betting-mode').checked;
+  $('betting-mode').checked=!!state.betting;
+  $('deal-only').checked=!state.betting;
+  return replaceSimulation(()=>{
+    $('betting-mode').checked=enabled;
+    invalidateGuide();
+    reset(state.players,state.deck,'Same deck, ready to deal.');
+  });
+};
 $('next').onclick=()=>{invalidateGuide();return oneCard();};
 $('play').onclick=play;
 $('sim-deal').onclick=play;
 for(const [id,count] of [['once',1],['twice',2],['thrice',3]])$(id).onclick=()=>{invalidateGuide();selectRuns(count);};
 $('shuffle').onclick=()=>replaceSimulation(shuffleNew);
 $('replay').onclick=()=>replaceSimulation(async()=>{invalidateGuide();reset(state.players,state.deck,'Same deck prepared. Choose Deal Hole Cards to replay.');await prepareSimulation();});
-$('player-count').onchange=()=>{const count=Number($('player-count').value);$('player-count').value=String(state.players);return replaceSimulation(()=>{$('player-count').value=String(count);return shuffleNew();});};
+function setSimulationCount(count){
+  $('player-count').value=String(state.players);
+  return replaceSimulation(()=>{$('player-count').value=String(count);return shuffleNew();});
+}
+$('player-count').onchange=()=>setSimulationCount(Number($('player-count').value));
+$('player-less').onclick=()=>setSimulationCount(state.players-1);
+$('player-more').onclick=()=>setSimulationCount(state.players+1);
+$('sim-fresh').onclick=$('shuffle').onclick;
+$('sim-repeat').onclick=$('replay').onclick;
 document.querySelectorAll('[data-guide]').forEach(b=>b.onclick=()=>{guideKey=b.dataset.guide;guideStep=0;document.querySelectorAll('[data-guide]').forEach(t=>t.setAttribute('aria-selected',String(t===b)));renderGuide();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelSimConfirm();if(document.hidden&&playing){playing=false;playbackId++;notice='Playback paused while the page was hidden.';controls();}});
-window.addEventListener('blur',()=>{if(busy||playing){simPaused=true;playing=false;playbackId++;controls();}});
+window.addEventListener('blur',()=>{if(busy||playing){simPaused=true;playing=false;playbackId++;renderBetting();controls();}});
 
 render();
