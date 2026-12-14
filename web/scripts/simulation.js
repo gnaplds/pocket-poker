@@ -115,12 +115,18 @@ $('sim-winner-close').onclick=()=>{$('sim-winner').close();$('sim-celebration').
 function render() {
   $('players').dataset.count=String(state.players);
   $('simulation').dataset.reduced=String(Preferences.reduced());$('sim-winner').style.animation=Preferences.reduced()?'none':'';
-  $('notice').textContent=notice;
+  const status=$('notice');
+  if(typeof notice==='string')status.textContent=notice;
+  else{
+    // Keep names and destinations as text. Only the known card supplies markup.
+    status.textContent=' → '+destination(notice.event)+'.'+notice.detail;
+    status.insertAdjacentHTML('afterbegin',`Card ${notice.event.position}: ${inlineCard(notice.event.card)}`);
+  }
   $('sim-pot').textContent=state.betting?'Pot '+chipLabel(state.betting.pot):'Deal-only mode';
   $('stage').innerHTML=communityMeta(state.boards,state.shared,state.stage,null,!!state.betting);
   $('boards').innerHTML=state.boards.map((b,j)=>`<div class="board-line"><div class="board-name">${'ABC'[j]}</div><div class="board-cards">${Array.from({length:5},(_,i)=>card(b[i],i<state.shared?'shared':'',`board-${j}-${i}`)).join('')}</div></div>${simBoardVerdict(j)}`).join('');
   const allResults=state.boards.map(activeResult);
-  $('players').innerHTML=`<div class="mp-center"><div id="deck-source" class="deck-stack"></div><span id="burn-target" class="burn-slot">${state.burns.length}</span><p><strong id="remaining">${52-state.cursor}</strong> in deck</p></div>`+state.hands.map((h,i)=>{
+  $('players').innerHTML=`<div class="mp-center"><div id="deck-source" class="deck-stack">${suitMark('s')}</div><span id="burn-target" class="burn-slot">${state.burns.length}</span><p><strong id="remaining">${52-state.cursor}</strong> in deck</p></div>`+state.hands.map((h,i)=>{
     const outcome=simulationOutcome(i),winner=outcome?.won;
     const action=state.betting?.actions[i],color=action?.kind==='all'?'gold':action?.kind==='fold'?'red':action?.kind==='raise'?'blue':action?.kind==='call'&&state.betting.paid[i]===state.betting.currentBet?'green':'neutral';
     const labels=allResults.map((r,b)=>r?`${state.twice?('ABC'[b]+': '):''}${r.hands[i].category}`:'').filter(Boolean);
@@ -133,7 +139,7 @@ function render() {
   $('stats').innerHTML=`<span><strong>${state.cursor}</strong> consumed</span><span><strong>${52-state.cursor}</strong> left</span><span><strong>${state.players}</strong> players</span>`;
   $('deck-grid').innerHTML=state.deck.map((c,i)=>`<div class="deck-item ${i<state.cursor?'used':i===state.cursor?'next':''}" title="${i+1}. ${cardName(c)}${i<state.cursor?' → '+safe(destination(state.log[i])):''}"><div>${i+1}${i===state.cursor?' ↓':''}</div>${card(c)}</div>`).join('');
   $('burn-list').innerHTML=state.burns.length?state.burns.map(b=>`<div class="result-row">${card(b.card,'small-card')}<span class="minor">Before ${b.stage} · Board ${'ABC'[b.board]}</span></div>`).join(''):'<p class="minor">No cards burned yet.</p>';
-  $('log').innerHTML=state.log.map(e=>`<li><strong>${cardText(e.card)}</strong> → ${safe(destination(e))}</li>`).join('');
+  $('log').innerHTML=state.log.map(e=>`<li><strong>${inlineCard(e.card)}</strong> → ${safe(destination(e))}</li>`).join('');
   renderBetting();controls();renderGuide();syncSimulationEquity();celebrateSimulation();
   $('remaining').textContent=52-state.cursor;
   $('sim-history').innerHTML='<h2>Betting history</h2>'+Match.historyRounds(state).map(round=>`<section class="history-round"><h3>${safe(round.label)}</h3>${round.actions.length?'<ol>'+round.actions.map(e=>`<li>${safe(name(e.player))}: ${safe(e.text)}</li>`).join('')+'</ol>':'<p>No betting</p>'}</section>`).join('');
@@ -173,12 +179,12 @@ async function oneCard() {
   try {
     await animateCard(event,next);
     state=next;
-    notice=`Card ${event.position}: ${cardText(event.card)} → ${destination(event)}.`;
+    notice={event,detail:''};
     if(event.end&&state.stage!=='complete') {
       playing=false;
-      notice+=waiting()?' Betting: '+name(state.betting.actor)+' to act.':' Stage complete. Inspect the hands, continue, or choose 1–3 runs.';
+      notice.detail+=waiting()?' Betting: '+name(state.betting.actor)+' to act.':' Stage complete. Inspect the hands, continue, or choose 1–3 runs.';
     }
-    if(state.stage==='complete'){playing=false;notice+=' Deal complete. See the winners for each board below.';}
+    if(state.stage==='complete'){playing=false;notice.detail+=' Deal complete. See the winners for each board below.';}
   } finally {busy=false;render();unlock();}
 }
 async function prepareSimulation(){

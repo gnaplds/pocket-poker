@@ -1,14 +1,14 @@
 # Pocket Poker
 
-Texas Hold’em for **2–10 friends sharing one phone**, with open-card Simulation and an Equity calculator for study. Play with small chip stacks, pass the phone for private turns, and keep playing across hands. The published website needs no accounts or backend. This branch also includes a separate same-Wi-Fi multiplayer server for local testing.
+Play Texas Hold’em with **2–10 friends on one phone**. Pass the phone for private turns, save a game between hands, or practice with every card face up. The [public site](https://pocket-poker.netlify.app/) needs no account. Friends on the same Wi-Fi can also use separate devices with the [local room server](#same-wi-fi-multiplayer).
 
 [Play Pocket Poker](https://pocket-poker.netlify.app/) · [Play guide](docs/play-guide.md) · [Development and deployment](docs/development.md)
 
-![Pocket Poker share image with a heart-marked phone in a green pocket](web/brand/share.png)
+![Pocket Poker for 2–10 players. A heart-marked phone rises from a green pocket between two playing cards.](web/brand/share.png)
 
 ## Play and study
 
-Pass & Play, Simulation, and the Equity calculator each support 2–10 players.
+Choose **Play together** to start or **Continue game** to pick up a saved hand. Tap the Home illustration to tuck the phone back into the pocket or pull it out again.
 
 - **Pass & Play:** choose 100/300/500/700/1000 starting chips and Casual or Tournament. Casual keeps 1/2 blinds and allows chip additions and late entry between hands; Tournament doubles blinds at 5/10/15-minute levels. Both retain private Peek, betting confirmations, side pots, rotating positions, saved games, and 1–3 runout voting (the lowest choice wins). Results offer Next hand or a same-group Rematch.
 - **Simulation:** visible hole cards, independent 20-chip deals, manual betting for every seat, street pauses, replay of the same deck, and optional per-card Study Tools.
@@ -26,7 +26,7 @@ Shuffle preparation, card dealing, showdown reveals, winning-card emphasis, and 
 
 | Home | Study |
 | --- | --- |
-| <img src="docs/images/home-screen.png" width="280" alt="Home with Continue game, New game, and Study"> | <img src="docs/images/study-screen.png" width="280" alt="Study with Learn to play, Simulation, Equity calculator, and Hand rankings"> |
+| <img src="docs/images/home-screen.png" width="280" alt="Home with the phone and playing cards above Play together, Study, and Settings"> | <img src="docs/images/study-screen.png" width="280" alt="Study groups Learn to play and Hand rankings above Simulation and the Equity calculator"> |
 
 | Simulation | Equity calculator |
 | --- | --- |
@@ -34,7 +34,7 @@ Shuffle preparation, card dealing, showdown reveals, winning-card emphasis, and 
 
 ### One eight-player Pass & Play hand
 
-These four views follow the same sample hand. Hole cards stay hidden during betting. At showdown, only players still in the hand reveal theirs.
+Two players fold before the flop. Follow the six remaining players through the turn and see how the last card gives Player 7 four eights. Folded cards stay hidden.
 
 | Preflop | Flop |
 | --- | --- |
@@ -42,14 +42,14 @@ These four views follow the same sample hand. Hole cards stay hidden during bett
 
 | Turn | Showdown |
 | --- | --- |
-| <img src="docs/images/eight-player-turn.png" width="280" alt="Four community cards and two folded players at the turn"> | <img src="docs/images/eight-player-showdown.png" width="280" alt="All five community cards, eligible hands, and the winner at showdown"> |
+| <img src="docs/images/eight-player-turn.png" width="280" alt="Four community cards and two folded players at the turn"> | <img src="docs/images/eight-player-showdown.png" width="280" alt="Player 7 wins 156 chips with four eights at showdown"> |
 
 ## Run locally
 
 Use Python 3 from the repository root:
 
 ```sh
-python tools/serve.py
+python3 tools/serve.py
 ```
 
 Open [localhost:8765](http://127.0.0.1:8765/). No package installation or build step is needed. Use the local server rather than opening `index.html` as a file: routes and workers need HTTP.
@@ -95,16 +95,19 @@ This is a shared-device game among trusted players. Browser storage and develope
 The website uses plain HTML, CSS, JavaScript, and a locally hosted Inter font. One entry page loads focused source files; no framework or bundler is required.
 
 ```sh
-node --test --test-isolation=none tests/*.test.cjs
+npm ci
+npm test
+python3 tests/server_test.py
 ```
 
-Use Node.js 26 or later. The latest local run passed 194 tests covering poker rules, privacy, saves, workers, equity, motion boundaries, navigation, and real multiplayer requests. Browser and real-phone checks remain separate; see [validation](docs/validation.md).
+Use Node.js 26+ and Python 3. The tests cover poker rules, saves, privacy, equity, navigation, real multiplayer requests, and local routing. See [validation](docs/validation.md) for browser and phone checks.
 
 | Path | Purpose |
 | --- | --- |
 | `web/index.html` | App entry and static screen/dialog markup |
 | `web/scripts/` | Poker rules, sessions, screens, routes, equity, and motion |
-| `web/styles/app.css` | Shared styles, preserving cascade order |
+| `web/scripts/home.js` | Interactive Home illustration and saved-game actions |
+| `web/styles/` | Shared styles, tabletop theme, and pocket artwork |
 | `web/fonts/` | Inter and its license |
 | `tests/` | Automated tests; not published to Netlify |
 | `server/` | Same-Wi-Fi HTTP/Socket.IO server and online screens |

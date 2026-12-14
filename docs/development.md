@@ -2,12 +2,12 @@
 
 ## Local preview
 
-Requirements: Python 3 for serving files, Node.js 26+ for tests. No npm packages or build step.
+The static site needs only Python 3. For tests and same-Wi-Fi rooms, install Node.js 26+ and run `npm ci` once.
 
 ```sh
-python tools/serve.py
+python3 tools/serve.py
 # Or choose another port:
-python tools/serve.py --port 8768
+python3 tools/serve.py --port 8768
 ```
 
 Open `http://127.0.0.1:8765/`. The server supports direct links and refresh on every app route. Do not use `file://` or a basic static server without fallback routing: external workers and nested URLs need HTTP handling.
@@ -26,11 +26,13 @@ For phone testing on a trusted local network, use `--bind 0.0.0.0` and open the 
 | `web/scripts/equity-bars.js` | Shared bar labels, rendering, update motion |
 | `web/scripts/presentation.js` | Shared cards, board labels, and clockwise seat layout |
 | `web/scripts/simulation.js` | Simulation UI |
-| `web/scripts/app.js` | Opening, setup, Pass & Play, and calculator UI |
+| `web/scripts/home.js` | Animated Home artwork and menu |
+| `web/scripts/app.js` | Screen navigation, setup, Study, Pass & Play, and calculator UI |
 | `web/scripts/routes.js` | URLs, history traversal, guarded departure |
 | `web/scripts/preferences.js` | Validated device settings and shared motion preference |
 | `web/scripts/motion.js` | Cancellable decorative effects and dealing lock |
-| `web/styles/app.css` | Existing styles in original cascade order |
+| `web/styles/app.css` | Base styles for all screens |
+| `web/styles/tabletop.css` | Home layout, tabletop theme, and shared controls |
 
 Scripts remain classic scripts loaded in document order. Shared globals are intentional for this extraction; no framework or bundler migration is included. The worker imports the same evaluator and random helper as the page. UI tests load actual external sources in HTML order rather than a duplicate implementation.
 
@@ -45,8 +47,8 @@ Within this document, leaving Pass & Play requires Save & Leave confirmation. Ca
 ## Tests
 
 ```sh
-node --test --test-isolation=none tests/*.test.cjs
-python -m unittest discover -s tests -p '*_test.py'
+npm test
+python3 -m unittest discover -s tests -p '*_test.py'
 ```
 
 The JavaScript suite covers rules, UI event wiring, actual worker evaluation, privacy, equity bars, motion cancellation, direct links, and Back/Forward. Its DOM/history doubles do not establish layout, native touch behavior, or actual browser-history timing. Use the [validation checklist](validation.md) for browser and phone checks.

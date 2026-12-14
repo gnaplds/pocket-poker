@@ -379,7 +379,10 @@ function applyMotion(previous,v){
   const seats=view=>({seats:view.players.map(p=>({publicCards:view.publicCards&&!p.folded,folded:p.folded}))});
   const reveal=FX.reveal(seats(previous),seats(v));
   if(v.phase==='result'&&previous.phase!=='result'){
-    closeRequests(false);closeDialog(settings,false);confirmation.close();winner.replaceChildren(text('div','♠','winner-emblem'),text('h2',v.gameOver?'Game complete':'Hand complete'));
+    closeRequests(false);closeDialog(settings,false);confirmation.close();
+    const emblem=text('div','','winner-emblem');
+    emblem.innerHTML=suitMark('s');
+    winner.replaceChildren(emblem,text('h2',v.gameOver?'Game complete':'Hand complete'));
     for(const p of v.players.filter(p=>p.award))winner.append(text('p',p.name+' wins '+p.award+' chips'));
     if(v.host===v.you)winner.append(button(v.gameOver?'Return to lobby':'Next hand',()=>send({type:v.gameOver?'lobby':'next-hand'}),'primary'));
     winner.append(button('Review hand',()=>winner.close()));

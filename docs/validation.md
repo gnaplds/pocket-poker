@@ -1,10 +1,10 @@
 # Validation
 
-## Website branding, tutorial, and palette
+## Website redesign checks, December 14, 2026
 
-- All 194 automated tests passed, including the guided practice hand, preference persistence, equity, and real multiplayer requests.
+- All 196 JavaScript tests and 3 local server tests passed. Coverage includes shared suit artwork, the guided practice hand, preference persistence, equity, and real multiplayer requests.
 - The README captures were rendered by the local app at a 390 px browser viewport. The eight-player captures use four saved states from a single deterministic hand, from preflop through the settled showdown.
-- The browser-tab icon was inspected at 16 px and 32 px. The rich share image uses the full heart-and-pocket logo.
+- The 1200 × 630 share image uses the Home artwork. The phone screenshots show Home and Study in light mode and the eight-player table in dark mode.
 - These captures check rendering at phone width. Physical touch, Wi-Fi behavior, and social-app caching require separate checks.
 
 ## Web cleanup history

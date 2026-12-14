@@ -367,7 +367,7 @@ test('last explicit lobby departure closes pending invitations while disconnecti
 test('laptop home serves local modes and shared design assets without publishing server files',async t=>{
   const s=await server(t),home=await fetch(s.url+'/');
   assert.match(await home.text(),/lan-home.js/);
-  for(const file of ['/new-game','/simulation','/styles/app.css','/scripts/presentation.js','/fonts/InterVariable.woff2','/favicon.svg'])assert.equal((await fetch(s.url+file)).status,200,file);
+  for(const file of ['/new-game','/simulation','/styles/app.css','/styles/tabletop.css','/styles/paper.png','/styles/pocket-mark.svg','/scripts/home.js','/scripts/presentation.js','/fonts/InterVariable.woff2','/favicon.svg'])assert.equal((await fetch(s.url+file)).status,200,file);
   for(const file of ['/server/data/room.sqlite','/package.json','/.scratch/online-layout/plan.md','/assets/../../server/server.cjs'])assert.equal((await fetch(s.url+file)).status,404,file);
 });
 

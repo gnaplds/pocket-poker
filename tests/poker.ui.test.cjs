@@ -561,6 +561,20 @@ test('Opening leads directly to play or resume, with Study separate',()=>{
  p.ids.get('replace-cancel').onclick();assert.equal(p.saved,before);
 });
 
+test('Home shows a private save summary and guards unreadable saves from replacement',()=>{
+ const home=page(savedFlop()).ids.get('pocket-app');
+ assert.match(home.innerHTML,/Hand 1 · 2 players · (Tournament|Casual)/);
+ assert.doesNotMatch(home.innerHTML,/Alex|Blair|mini-holes|private-guidance/);
+ const p=page('broken save'),app=p.ids.get('pocket-app');
+ assert.match(app.innerHTML,/could not be loaded/);
+ assert.doesNotMatch(app.innerHTML,/id="resume-game"/);
+ app.querySelectorAll('[data-nav]').find(e=>e.dataset.nav==='setup').onclick();
+ p.ids.get('match-setup').onsubmit({preventDefault(){}});
+ assert.equal(p.ids.get('replace-game').open,true);
+ p.ids.get('replace-cancel').onclick();
+ assert.equal(p.saved,'broken save');
+});
+
 test('Check waits for confirmation, supports cancellation, and hides private guidance',()=>{
  const p=page(savedFlop('tap')),{ids}=p,app=ids.get('pocket-app');ids.get('resume-game').onclick();
  app.querySelectorAll('[data-command]').find(e=>e.dataset.command==='ready').onclick();

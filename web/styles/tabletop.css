@@ -1,0 +1,297 @@
+/* The paper, felt and ink used by both the standalone and room screens. */
+:root {
+  --paper:oklch(97.3% .012 104);
+  --surface:oklch(99.1% .012 104);
+  --ink:oklch(28% .036 158);
+  --muted:oklch(45% .024 158);
+  --control:color-mix(in oklch,var(--paper),var(--ink) 6%);
+  --line:color-mix(in oklch,var(--ink) 14%,transparent);
+  --edge:color-mix(in oklch,var(--ink) 54%,var(--paper));
+  --action-gold:oklch(86% .112 85);
+  --action-text:oklch(30% .038 155);
+  --headline:oklch(33% .055 163);
+  --rim:oklch(32% .053 165);
+  --table-leaf:oklch(52% .08 157);
+  --text-body:16px;
+}
+:root[data-theme="dark"] {
+  --paper:oklch(20% .011 158);
+  --surface:oklch(24% .012 158);
+  --ink:oklch(97% .013 104);
+  --headline:var(--ink);
+  --muted:oklch(80% .015 158);
+  --control:color-mix(in oklch,var(--surface),var(--ink) 8%);
+  --edge:color-mix(in oklch,var(--ink) 48%,var(--paper));
+  --line:color-mix(in oklch,var(--ink) 16%,transparent);
+}
+html[data-theme] body,.pocket-app {color:var(--ink)}
+html[data-theme] body {background:var(--paper)}
+:where(input,select,button) {accent-color:var(--forest)}
+:where(.pot-strip,.mp-seat,.raise-slider,.game-rules,.payout,.winner-dialog,.turn-amount,.room-invite,.eq-percentages) {font-variant-numeric:tabular-nums}
+html[data-theme] :is(.pocket-app,dialog) button:disabled:not(.artwork,.card) {
+  opacity:1;color:var(--muted);border-color:var(--line);background:var(--control)
+}
+html[data-theme] :is(.pocket-app,dialog) :is(button,input,select,summary):focus-visible {
+  outline:3px solid var(--ink);outline-offset:2px;box-shadow:0 0 0 2px var(--paper)
+}
+html[data-theme] .pocket-app :is(.mp-board,.eq-board) button:focus-visible {outline-color:var(--cream);box-shadow:0 0 0 2px var(--forest)}
+html[data-theme] .pocket-app :is(.subtle,.minor,.game-status,.privacy-note,.study-guide p,.mode-list small) {color:var(--muted)}
+html[data-theme] .pocket-app .mp-board :is(.subtle,.minor){color:var(--cream)}
+html[data-theme] :is(.setup-form,.eq-controls,.eq-player,.online-app,.name-editor) :is(select,input:not([type=range],[type=radio],[type=checkbox])) {
+  color:var(--ink);background:var(--surface);border:1px solid var(--edge);border-radius:12px;min-height:48px;min-width:0;font-size:16px
+}
+html[data-theme] :is(.pocket-app,dialog) :is(input[type=range],summary){min-height:44px}
+html[data-theme] :is(.pocket-app,dialog) input[type=range] {margin-block:0;padding:0;accent-color:var(--green)}
+html[data-theme] :is(.pocket-app,dialog) button {min-height:44px}
+html[data-theme] :is(.pocket-app,dialog) :is(.game-top,.settings-heading) button,
+html[data-theme] .ace-menu .opening-actions button:not(.primary) {
+  background:var(--control);border-color:var(--line);color:var(--ink)
+}
+html[data-theme] :is(#pocket-app,.winner-dialog) :is(.ace-menu,.setup-form,.handoff,.result-heading,.shared-actions,.tutorial-coach,.entry-form,.lobby-actions) button.primary,
+html[data-theme] :is(#winner-popup,#sim-winner) button.primary,
+html[data-theme] :is(#sim-deal,#return-turn,#rematch-confirm) {
+  background:var(--action-gold);border:1px solid var(--gold-edge);color:var(--action-text);
+  font-weight:750;min-height:48px;padding-inline:20px
+}
+@media(hover:hover) and (pointer:fine){
+  html[data-theme] :is(#pocket-app,#simulation,dialog) :is(.ace-menu,.setup-form,.handoff,.result-heading,.shared-actions,.tutorial-coach,.entry-form,.lobby-actions) button.primary:hover:not(:disabled),
+  html[data-theme] button:is(#sim-deal,#winner-continue,#sim-winner-close,#rematch-confirm,#return-turn):hover:not(:disabled){
+    color:var(--action-text);background:color-mix(in oklch,var(--action-gold),white 12%)
+  }
+}
+
+/* Home is a single playing card. The opening action never waits for the pull. */
+#pocket-app.ace-home {padding:0;max-width:none}
+.ace {
+  --frame:clamp(8px,2.7vw,16px);--round:clamp(18px,5vw,28px);
+  display:flex;flex-direction:column;position:relative;isolation:isolate;min-height:100svh;
+  border:var(--frame) solid var(--rim);background:var(--surface);
+  border-radius:calc(var(--round) + var(--frame));color:var(--headline)
+}
+html[data-theme] body:has(.ace-home:not([hidden])){background:var(--rim)}
+.ace::after {content:"";position:absolute;inset:6px;border:1px solid #c7a46399;border-radius:calc(var(--round) - 6px);pointer-events:none;z-index:2}
+.ace-index {position:absolute;z-index:3;pointer-events:none;width:clamp(18px,5.4vw,25px);color:var(--action-gold)}
+.ace-index:first-child{top:16px;left:16px}
+.ace-index:nth-child(2){bottom:16px;right:16px;transform:rotate(180deg)}
+[data-theme=light] .ace-index:nth-child(2){color:var(--suit-red)}
+.ace-visual{
+  position:relative;isolation:isolate;overflow:hidden;flex:1 0 170px;
+  border-radius:var(--round) var(--round) 50% 50% / var(--round) var(--round) 8% 8%;
+  background:radial-gradient(ellipse at 50% 60% in oklch,#448467,#205b42 52%,#133f30 98%);
+  border-bottom:3px solid var(--gold)
+}
+.ace-visual:after {content:"";position:absolute;inset:0;background:url(paper.png);opacity:.135;mix-blend-mode:soft-light;pointer-events:none}
+html[data-theme] #pocket-app .artwork {
+  display:block;position:absolute;inset:0;width:100%;height:100%;padding:0;touch-action:manipulation;
+  background:none;border:none;opacity:1;outline-offset:-8px;outline-color:var(--action-gold);filter:none;box-shadow:none
+}
+.ace .scene {display:block;position:absolute;inset:0;width:100%;height:94%;margin:auto;overflow:visible}
+.ace .lift{transform-origin:200px 143px}
+.ace .pulse{transform-box:fill-box;transform-origin:center}
+.ace-menu{width:min(100%,408px);padding:24px clamp(20px,6.2vw,32px) max(28px,env(safe-area-inset-bottom));margin:auto;text-align:center;min-width:0}
+#pocket-app .ace-menu h1 {width:min(96%,324px);margin:0 auto 12px;color:var(--headline)}
+.lettering{display:block;width:100%;height:auto}
+.ace-menu p{margin:0 -8px;font-weight:530;font-size:clamp(.75rem,3.56vw,.9375rem);color:var(--muted);line-height:1.45}
+.ace-menu p span{white-space:nowrap}
+@media(max-width:319px){
+  .ace-menu p{margin-inline:-14px;letter-spacing:-.025em;text-wrap:balance}
+}
+.ace-menu .save-warning{margin:12px 0 0;text-align:left}
+.ace-menu .opening-actions {width:100%;gap:12px;margin:20px 0 0}
+.ace-menu .home-study-actions{gap:12px}
+html[data-theme] #pocket-app .ace-menu .opening-actions button,
+.ace-menu .primary>span,html[data-theme] #pocket-app .ace-menu #learn-poker{
+  display:flex;align-items:center;justify-content:center;gap:8px;line-height:1.3;font-weight:680
+}
+html[data-theme] #pocket-app .ace-menu .opening-actions button{min-height:54px}
+html[data-theme] #pocket-app .ace-menu .opening-actions .primary{flex-direction:column;font-size:17px;font-weight:760;gap:4px;box-shadow:0 2px var(--gold-edge)}
+.ace-menu .primary small{font:500 12px/1.35 var(--font-ui);font-variant-numeric:tabular-nums}
+html[data-theme] #pocket-app .ace-menu #learn-poker {margin:8px auto 0;background:none;border:none;color:var(--headline);font-size:14px}
+.ace-menu .home-credit {display:block;color:var(--muted);margin:12px 24px 0;font-size:12px}
+.ace-menu .ui-icon{width:21px;height:21px}
+.ace-menu #learn-poker .ui-icon{width:18px;height:18px}
+@media(max-height:730px) and (max-width:849px){
+  .ace-menu{padding-block:16px 20px}
+  #pocket-app .ace-menu h1{margin-bottom:8px}
+  .ace-menu .home-credit{margin-top:12px}
+  .ace-index:nth-child(2){bottom:12px;right:14px;width:18px}
+  .ace-menu .opening-actions{margin-top:12px;gap:8px}
+  .ace-visual{flex-basis:128px}
+}
+@media(max-height:610px) and (max-width:849px){
+  .ace-menu{padding-block:12px 16px}
+  #pocket-app .ace-menu h1{margin-bottom:4px}
+  .ace-visual{flex-basis:112px}
+  html[data-theme] #pocket-app .ace-menu .opening-actions button{min-height:46px}
+  .ace-menu .home-study-actions .settings-gear{width:46px;height:46px}
+  html[data-theme] #pocket-app .ace-menu #learn-poker{margin-top:0}
+}
+@media(min-width:850px){
+  .ace{display:grid;grid-template-columns:55% 45%}
+  .ace-visual{min-height:calc(100svh - 2 * var(--frame));border-bottom:none;border-right:3px solid var(--gold);border-radius:var(--round) 8% 8% var(--round) / var(--round) 50% 50% var(--round)}
+  .ace .scene{height:min(100%,48vw)}
+  .ace-menu{width:min(100%,476px);padding:32px}
+  #pocket-app .ace-menu h1{width:100%}
+  .ace-menu .opening-actions{margin-top:32px}
+  .ace-index{width:32px}
+  .ace-index:first-child{top:28px;left:26px}
+  .ace-index:nth-child(2){bottom:28px;right:26px}
+}
+
+/* Compact navigation keeps both edges aligned with the screen content. */
+.pocket-app .game-top{padding-inline:0;gap:8px}
+.game-top .brand-small.brand-home{font-size:18px;gap:8px;color:var(--headline);font-weight:750}
+.pocket-logo.header-logo{border-radius:10px;outline:1px solid #0002;outline-offset:-1px}
+html[data-theme] .pocket-app .game-top .back-control{font-size:14px;padding:8px 16px 8px 12px}
+.pocket-app :is(.screen-head,.sim-scroll>.game-top){border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:20px}
+.pocket-app.game-active .screen-head{padding-bottom:0;margin-bottom:8px;border-bottom:0}
+.pocket-app .screen-head+h2,#simulation .game-top+h2{font-size:28px;font-weight:760;letter-spacing:-.01em;color:var(--headline);margin-bottom:8px}
+html[data-theme] .pocket-app :is(.screen-head,.sim-scroll>.game-top)+h2+p.subtle{font-size:15px;line-height:1.4;margin-bottom:20px}
+@media(max-width:370px){
+  .game-top .brand-small.brand-home{font-size:16px;gap:4px}
+  .pocket-app .game-top.screen-head,.game-top .header-actions{gap:4px}
+  .game-top .header-logo{width:30px;height:30px}
+  html[data-theme] .pocket-app .game-top .back-control{padding-inline:8px}
+  .tutorial-top #tutorial-exit{font-size:13px;padding-inline:8px}
+}
+@media(max-width:330px){
+  .game-top .back-control .ui-icon{display:none}
+}
+
+/* Two pairs of tools, each with a consistent icon, text edge and destination arrow. */
+.study-group{margin-block:24px}
+.study-group h3{font-size:16px;line-height:1.25;margin:0 0 8px;color:var(--muted)}
+.study-group .mode-list{margin:0;gap:0;background:var(--surface);border:1px solid var(--line);border-radius:20px}
+html[data-theme] .study-group .mode-list button{
+  background:transparent;border:0;display:grid;grid-template-columns:32px minmax(0,1fr) 20px;
+  align-items:center;gap:12px;padding:16px;text-align:left;border-radius:0;color:var(--ink)
+}
+html[data-theme] .study-group .mode-list button:first-child{border-radius:19px 19px 0 0}
+html[data-theme] .study-group .mode-list button:last-child{border-radius:0 0 19px 19px}
+html[data-theme] .study-group .mode-list button+button{border-top:1px solid var(--line)}
+.study-group .mode-list button>.ui-icon:first-child{width:28px;height:28px;color:var(--green);stroke-width:1.6}
+.study-group .mode-list button>.ui-icon:last-child{color:var(--muted)}
+.study-group .mode-list strong{font-size:16px;font-weight:720;line-height:1.25;margin-bottom:4px}
+.study-group .mode-list small{font-size:14px;line-height:1.43;max-width:none}
+.study-guide{margin:28px 0 0;border-top:1px solid var(--line);padding-top:20px}
+.study-guide p,.ranking-body p{font-size:16px;line-height:1.5;max-width:64ch}
+@media(hover:hover) and (pointer:fine){
+  html[data-theme] .study-group .mode-list button:hover:not(:disabled),
+  html[data-theme] #pocket-app .ace-menu .opening-actions button:not(.primary):hover:not(:disabled){background:color-mix(in oklch,var(--surface),var(--ink) 10%)}
+  html[data-theme] #pocket-app .ace-menu #learn-poker:hover{text-decoration:underline;text-underline-offset:4px}
+}
+html[data-theme] .pocket-app :is(.ranking-entry,.eq-player,.panel,.setup-options,.entry-form,.rules-summary,.room-invite),
+html[data-theme] #simulation .notice{
+  background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:16px
+}
+.ranking-list{gap:8px}
+.ranking-entry summary{font-size:15px}
+.ranking-entry[open] .ranking-body{border-top:1px solid var(--line);padding-top:12px}
+html[data-theme] .ranking-number{color:var(--muted);font-variant-numeric:tabular-nums}
+html[data-theme] .eq-board{background:var(--forest);color:var(--cream);border-radius:16px;padding:12px}
+.eq-stages{gap:4px}
+html[data-theme] .eq-stages button{flex:1;background:none;color:var(--cream);border:1px solid #ffffff55;padding-inline:4px;font-size:14px}
+html[data-theme] .eq-stages [aria-pressed=true]{background:var(--cream);color:var(--forest)}
+.eq-player .eq-category:empty{display:none}
+.eq-player .eq-player-main{gap:16px}
+.eq-player input{margin-bottom:12px}
+.eq-player-main .eq-percentages{font-size:14px;min-width:0;flex:1;max-width:200px}
+.eq-slot .card{width:46px;height:62px}
+.eq-hole-cards .card.empty{color:var(--muted);border-color:var(--edge)}
+html[data-theme] .eq-player>label{font-size:14px;color:var(--muted)}
+#simulation .setup{font-size:14px}
+#simulation .panel>summary,.setup-options>summary{align-content:center;font-size:15px}
+#simulation .panel{padding:8px 16px}
+#simulation .notice{font-size:14px;line-height:1.43}
+#simulation .notice:empty,.game-status:empty{display:none}
+#simulation .setup .check{font-size:14px}
+#simulation .run-options:not(:has(button:enabled)){display:none}
+#simulation .run-options button{padding-inline:4px;font-size:14px}
+#simulation #sim-pause{font-size:14px}
+#simulation .setup select{font-size:16px}
+#simulation .setup{display:grid;grid-template-columns:auto auto 1fr;gap:4px 8px}
+#simulation .setup .check{grid-column:1/-1}
+#simulation .setup #shuffle{justify-self:end}
+#simulation .setup .check{margin:0}
+#simulation .setup + .panel{margin-top:4px}
+#simulation .sim-turn-panel{border-top:1px solid var(--line);background:var(--surface)}
+
+/* Seat names and game rules share one column. Selected formats use a solid fill. */
+.pocket-app .game-rules{margin:20px 0 24px;gap:8px}
+.pocket-app .game-rules .setting-choices{margin:0}
+.pocket-app .game-rules :is(legend,label),.setup-form .players-label{font-size:16px;font-weight:660;margin:0}
+.pocket-app .game-rules legend{margin-bottom:8px}
+.pocket-app .game-rules .choice-row label{background:var(--control);color:var(--ink);border-color:var(--line);padding:10px 8px}
+.pocket-app .game-rules .choice-row label:has(input:checked){background:var(--forest);color:var(--cream);border-color:var(--forest);box-shadow:none}
+.pocket-app .game-rules .choice-row label span{font-size:14px;font-weight:640}
+.pocket-app .game-rules p{color:var(--muted);font-size:14px;line-height:1.43;margin:0}
+.pocket-app .game-rules>label{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+.pocket-app .game-rules .choice-row label:has(input:checked) span{font-weight:640}
+.game-rules output{font-size:18px;font-weight:750;color:var(--green)}
+.game-rules .range-labels{font-size:12px;color:var(--muted);margin-top:-12px}
+.setup-form .players-label{display:flex;align-items:center;margin-bottom:8px}
+.setup-form .setup-names{gap:12px;margin:16px 0 24px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.setup-form .setup-names label{font-size:14px;line-height:1.43;color:var(--muted);margin:0}
+.setup-form .setup-names input{display:block;margin-top:4px}
+.setup-options{padding:4px 16px}
+.setup-options[open]{padding-bottom:16px}
+.setup-form p.subtle,.setup-form .privacy-note{font-size:14px;line-height:1.43}
+.setup-form button.primary{min-height:54px;font-size:16px}
+
+/* Preserve the public/private split and the action color system. */
+html[data-theme] :is(.mp-board,.tutorial-layout .mp-board){
+  background:var(--forest);color:var(--cream);border-bottom:2px solid var(--gold-edge)
+}
+html[data-theme] .mp-board #local-level{color:var(--cream);font-size:12px;margin:0 0 4px}
+.mp-board .pot-strip>strong{font-size:20px;line-height:1.2}
+.mp-board .board-meta{font-size:12px;line-height:1.4}
+.game-screen .handoff h2{color:var(--headline);font-weight:750}
+html[data-theme] .turn-handoff .handoff .private-symbol{gap:8px;margin:0 auto 24px}
+html[data-theme] .turn-handoff .private-symbol [data-suit]{
+  display:grid;place-items:center;background:var(--cream);width:40px;height:56px;border:1px solid #13291d26;border-radius:6px;
+  box-shadow:0 2px 3px #153c2510,0 6px 12px #153c2512;font-size:26px;padding:0
+}
+.turn-handoff .private-symbol [data-suit]:first-child{transform:translateY(6px) rotate(-12deg)}
+.turn-handoff .private-symbol [data-suit]:nth-child(2){transform:rotate(-4deg)}
+.turn-handoff .private-symbol [data-suit]:nth-child(3){transform:rotate(4deg)}
+.turn-handoff .private-symbol [data-suit]:last-child{transform:translateY(6px) rotate(12deg)}
+.game-active.turn-handoff .handoff p{font-size:16px;margin:12px auto 24px}
+.game-active.turn-handoff .handoff .primary{min-height:54px;font-size:17px}
+.game-active.turn-focused .turn-amount{flex-direction:row;align-items:baseline;flex-wrap:wrap;justify-content:space-between;gap:4px 8px}
+.game-active.turn-focused .turn-amount strong{font-size:16px}
+.game-active.turn-focused .private-heading h2{overflow-wrap:anywhere;font-weight:740}
+#turn-surface .private-cards,#tutorial-turn .private-cards{justify-content:center}
+html[data-theme] .turn-box .peek-control{background:var(--control);color:var(--ink);border:1px solid var(--edge)}
+html[data-theme] .turn-box .betting-actions button,html[data-theme] button:is(#raise-action,#raise){font-size:16px}
+html[data-theme] .turn-box .action-row button{min-width:0}
+.result-heading h2,.winner-dialog h2,.player-result summary,.payout,.history-round{overflow-wrap:anywhere}
+.result-heading .primary{flex:none}
+html[data-theme] .payout{background:var(--control);color:var(--ink);padding:12px 16px;border-radius:12px}
+.public-history h2,.result-heading h2{color:var(--headline)}
+.history-round h3 {color:var(--muted)}
+.history-round ol{padding-left:24px}
+html[data-theme] :is(dialog,#settings-panel,#equity-picker,#equity-confirm,#sim-confirm,#rematch-dialog){color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:20px}
+html[data-theme] dialog::backdrop{background:oklch(18% .02 160 / .58)}
+#settings-panel .settings-heading{border-bottom:1px solid var(--line)}
+#settings-panel h3{color:var(--headline);font-size:18px;font-weight:730}
+#settings-panel .theme-setting{margin:0;min-height:52px}
+#settings-panel select{font-size:16px}
+html[data-theme] :is(#winner-popup,#sim-winner) .winner-emblem{color:var(--action-text);background:var(--action-gold)}
+#settings-panel .theme-setting input[role=switch]{border-color:var(--edge);background:var(--control)}
+#settings-panel .theme-setting input::before{background:var(--ink)}
+#settings-panel .theme-setting input:checked{background:var(--forest);border-color:var(--green)}
+#settings-panel .theme-setting input:checked::before{background:var(--cream)}
+html[data-theme] .tutorial-coach{border-radius:16px;background:var(--surface);border:1px solid var(--line)}
+@media(max-height:650px){
+  #pocket-app.tutorial{padding-top:4px}
+  .tutorial .tutorial-top{margin-bottom:4px;padding-block:0}
+  .tutorial-layout .turn-box{padding:8px;margin-top:8px}
+  #tutorial-coach{padding:10px 12px;margin-block:8px}
+  #tutorial-coach p{margin-block:4px}
+}
+.online-app :is(.entry-form,.rules-summary,.room-invite){padding:16px}
+.online-app .room-invite strong{font-size:20px}
+.online-app .entry-form label:first-child{margin-top:0}
+.online-app .entry-form :is(input,button){font-size:16px}
+.online-app .entry-form #online-code{text-transform:uppercase;letter-spacing:.08em}
+.online-app .room-administration{border-top:1px solid var(--line);padding-top:12px}
