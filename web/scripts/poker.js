@@ -39,7 +39,7 @@ var Poker = (() => {
       9:['BTN','SB','BB','UTG','UTG+1','UTG+2','LJ','HJ','CO'],
       10:['BTN','SB','BB','UTG','UTG+1','UTG+2','UTG+3','LJ','HJ','CO']}[n];
   }
-  function nextHand(s,deck,options={}) {
+  function nextPositions(s,options={}) {
     // Tournament keeps dead-button movement; Casual derives all positions from participating seats.
     if(!s.betting?.settled)throw Error('Finish this hand first.');
     const stacks=options.stacks||s.betting.stacks,alive=stacks.flatMap((v,i)=>v>0?[i]:[]);
@@ -48,6 +48,10 @@ var Poker = (() => {
     const previous=i=>{for(let k=1;k<=stacks.length;k++){const j=(i-k+stacks.length)%stacks.length;if(stacks[j]>0)return j;}};
     const sb=alive.length===2?alive.find(i=>i!==bb):options.casual?previous(bb):s.bb;
     const button=alive.length===2?sb:options.casual?previous(sb):s.sb;
+    return {stacks,button,sb,bb};
+  }
+  function nextHand(s,deck,options={}) {
+    const {stacks,button,sb,bb}=nextPositions(s,options);
     return create(stacks.length,deck,{stacks,button,sb,bb,manualShowdown:s.manualShowdown,smallBlind:options.smallBlind??s.smallBlind??1,bigBlind:options.bigBlind??s.bigBlind??2});
   }
   function seatPositions(s) {
@@ -209,7 +213,7 @@ var Poker = (() => {
       else if(groups[0][0]===2) {cat=1;kick=groups.map(g=>g[1]);}
       else {cat=0;kick=values;}
       const score=[cat,...kick,...Array(5-kick.length).fill(0)].reduce((n,v)=>n*15+v,0);
-      if(!best||score>best.score) best={score,category:cat===8&&straight===14?'Royal flush':['High card','One pair','Two pair','Three of a kind','Straight','Flush','Full house','Four of a kind','Straight flush'][cat],cards:hand.sort((a,b)=>ranks.indexOf(b[0])-ranks.indexOf(a[0]))};
+      if(!best||score>best.score) best={score,tieBreak:kick,category:cat===8&&straight===14?'Royal flush':['High card','One pair','Two pair','Three of a kind','Straight','Flush','Full house','Four of a kind','Straight flush'][cat],cards:hand.sort((a,b)=>ranks.indexOf(b[0])-ranks.indexOf(a[0]))};
     }
     return best;
   }
@@ -264,5 +268,5 @@ var Poker = (() => {
     const max=Math.max(...ranked.map(h=>h.score));
     return {hands:ranked,winners:ranked.flatMap((h,i)=>h.score===max?[i]:[])};
   }
-  return {configuration,blinds,create,next,fullDeck,runBoards,runTwice,canRunTwice,rank,guide,results,positions,act,legal,nextHand,seatPositions,showdown,potResults};
+  return {configuration,blinds,create,next,fullDeck,runBoards,runTwice,canRunTwice,rank,guide,results,positions,act,legal,nextHand,nextPositions,seatPositions,showdown,potResults};
 })();

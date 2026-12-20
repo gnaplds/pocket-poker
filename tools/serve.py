@@ -16,7 +16,7 @@ class Handler(SimpleHTTPRequestHandler):
             self.end_headers()
             return None
         if not Path(self.translate_path(path)).is_file():
-            if path.startswith(('/scripts/', '/styles/', '/fonts/')):
+            if path.startswith(('/scripts/', '/styles/', '/fonts/', '/sounds/')):
                 self.send_error(404)
                 return None
             self.path = '/index.html'

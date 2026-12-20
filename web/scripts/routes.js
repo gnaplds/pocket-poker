@@ -5,7 +5,12 @@ const Routes=(()=>{
     const history=window.history,location=window.location;
     let index=Number.isInteger(history.state?.pocketIndex)?history.state.pocketIndex:0,current=location.pathname.replace(/\/+$/,'')||'/',restoring=false,pending=null,approved=false;
     if(current==='/dealing-prototype.html'||current==='/index.html')current='/';
-    history.replaceState({pocketIndex:index},'',current);
+    // A direct link needs an in-app parent so Back can dismiss a dialog first.
+    if(index===0&&current!=='/'&&Object.values(paths).includes(current)){
+      const parent=['/tutorial','/hand-rankings','/equity','/simulation'].includes(current)?'/study':'/';
+      history.replaceState({pocketIndex:0},'',parent);
+      history.pushState({pocketIndex:++index},'',current);
+    }else history.replaceState({pocketIndex:index},'',current);
     const screen=path=>Object.keys(paths).find(key=>paths[key]===path)||'notfound';
     function go(next,replace=false,lesson){
       const path=paths[next]||'/';

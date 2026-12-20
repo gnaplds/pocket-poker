@@ -61,6 +61,9 @@ A series of hands under one game's rules, with remaining chips carrying between 
 **Casual game**:
 A game with fixed blinds, approved between-hand chip additions and entry, and no fixed overall finish.
 
+**Waiting for players**:
+The period between hands in a Casual game when fewer than two players have chips for the next hand. A player joining or receiving chips can make the next deal possible.
+
 **Tournament**:
 A game with a fixed field and chip supply, increasing blind levels, and elimination when a player runs out of chips.
 
@@ -78,11 +81,27 @@ A scheduled pair of small- and big-blind amounts in a Tournament. Each hand uses
 A new game session for the same full group, including players eliminated from the previous game. Names and settings carry over, all stacks reset to the starting amount, and a new first dealer is chosen.
 _Avoid_: Next hand, replay same deck
 
+**Setup draft**:
+The unfinished player list and game settings for a new Pass & Play game. It can coexist with a saved game in progress.
+
 **Seat**:
 A player's fixed place in the clockwise order around the table. A seat stays in place while its position relative to the button changes.
 
+**Seat number**:
+The number assigned to a place at the table. It stays with that place when the dealer moves or fewer players are shown. A new player may take a vacant seat in a later hand.
+
+**Seating order**:
+The list of players in clockwise order, starting at Seat 1.
+
+**Seat shuffle**:
+A one-time random assignment of the starting players to numbered seats for a new Pass & Play game. Whoever draws Seat 1 starts with the dealer button.
+_Avoid_: Shuffling positions
+
 **Handoff**:
 The transfer of the device to the next acting player while private cards are concealed.
+
+**Action sound**:
+The sound of a confirmed poker action that tells the table a player has finished their turn.
 
 **Turn view**:
 The acting player's view of the board, pot, own cards, and available decision. Viewing the shared table does not end that player's turn.
@@ -194,11 +213,23 @@ The chips a player has available to bet.
 **Pot**:
 The chips contributed by players and awaiting award to the eligible winner or winners.
 
+**Pot award**:
+The chips a player receives from a pot, including any of their own chips in that share. Unmatched chips returned to the player are separate.
+
+**Hand recap**:
+A public summary in seat order of the stacks and net chip changes from a completed hand. Any changes for the next deal are listed separately.
+
+**Net chip change**:
+The difference between a player’s stack before posting blinds and their stack after the hand settles, before any between-hand changes. It equals their combined pot awards minus the chips they contributed after unmatched chips were returned.
+
 **Side pot**:
 A separate pot for contributions beyond what a shorter all-in stack can match. Only players who contributed to that pot and have not folded can win it.
 
 **Fold**:
 Give up the right to win the current hand. Previously contributed chips remain in the pot.
+
+**Amount to call**:
+The extra chips needed to match the current bet after counting what the player has already put in this betting round. A player with fewer chips can call all-in with their remaining stack.
 
 **Check and call**:
 Check passes action without adding chips when nothing is owed. Call contributes enough chips to match the current bet, limited by the player's available stack.

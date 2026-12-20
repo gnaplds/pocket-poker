@@ -1,14 +1,15 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
-function page(token=null,reduced=true){
+function page(token=null,reduced=true,search=''){
+  let address='/online'+search;
   const events={},sent=[],documentEvents={},workers=[];
   class Element{constructor(tag){this.tag=tag;this.style={};this.dataset={};this.classList={add(){},remove(){},toggle(){}};this.children=[];this.textContent='';}set innerHTML(s){this.textContent=s.replace(/<[^>]*>/g,'').replace(/&lt;/g,'<')+' '+Array.from(s.matchAll(/aria-label="([^"]+ of (?:hearts|spades|clubs|diamonds))"/g),m=>m[1]).join(' ');this.children=[];}showModal(){this.open=true;}close(){this.open=false;}focus(){}append(...children){this.children.push(...children);}replaceChildren(...children){this.children=children;}querySelectorAll(tag){return this.children.flatMap(c=>[...(c.tag===tag?[c]:[]),...c.querySelectorAll(tag)]);}setAttribute(){}addEventListener(){}}
   const ids=Object.fromEntries(['content','status','error','pocket-app','settings-panel','confirm-action','winner-popup','requests-panel'].map(id=>[id,new Element('div')]));
   const socket={connected:true,on:(e,fn)=>events[e]=fn,connect(){},timeout(){return this;},emit:(event,c)=>sent.push(c)};
   class Worker{constructor(){workers.push(this);}postMessage(data){this.data=data;}terminate(){this.stopped=true;}}
   const windowEvents={};
-  const context={Preferences:{get:()=>({tens:'10',positions:true}),reduced:()=>reduced},setTimeout,clearTimeout,Worker,addEventListener:(event,fn)=>windowEvents[event]=fn,document:{documentElement:new Element('html'),body:new Element('body'),querySelector:()=>null,querySelectorAll:()=>[],getElementById:id=>{const scan=e=>e.id===id?e:e.children.map(scan).find(Boolean);return ids[id]||Object.values(ids).map(scan).find(Boolean);},createElement:tag=>new Element(tag),addEventListener:(event,fn)=>documentEvents[event]=fn},localStorage:{getItem:()=>token,setItem(){}},io:()=>socket,location:{search:'',href:'http://localhost/online'},history:{pushState(){},back(){}},URL,URLSearchParams,crypto:require('node:crypto').webcrypto,setInterval:()=>0,clearInterval(){},confirm:()=>true};
+  const context={Preferences:{get:()=>({tens:'10',positions:true}),reduced:()=>reduced},setTimeout,clearTimeout,Worker,addEventListener:(event,fn)=>windowEvents[event]=fn,document:{documentElement:new Element('html'),body:new Element('body'),querySelector:()=>null,querySelectorAll:()=>[],getElementById:id=>{const scan=e=>e.id===id?e:e.children.map(scan).find(Boolean);return ids[id]||Object.values(ids).map(scan).find(Boolean);},createElement:tag=>new Element(tag),addEventListener:(event,fn)=>documentEvents[event]=fn},localStorage:{getItem:()=>token,setItem(){}},io:()=>socket,location:{search,href:'http://localhost'+address},history:{pushState(){},back(){},replaceState(state,title,url){address=url;}},URL,URLSearchParams,crypto:require('node:crypto').webcrypto,setInterval:()=>0,clearInterval(){},confirm:()=>true};
   vm.createContext(context);for(const f of ['web/scripts/presentation.js','web/scripts/equity-bars.js','server/public/online.js'])vm.runInContext(fs.readFileSync(f,'utf8'),context);
-  return {back:()=>windowEvents.popstate(),welcome:v=>events.welcome({token:'saved-guest',view:v}),blur:()=>windowEvents.blur(),render:v=>events.view(v),buttons:()=>[...ids.content.querySelectorAll('button'),...['settings-panel','confirm-action','winner-popup','requests-panel'].flatMap(id=>ids[id].open?ids[id].querySelectorAll('button'):[])],sent,workers,interrupt:()=>{context.document.hidden=true;documentEvents.visibilitychange();},text:()=>{const read=e=>[e.textContent,...e.children.map(read)].join(' ');return read(ids.content)+' '+['settings-panel','confirm-action','winner-popup','requests-panel'].filter(id=>ids[id].open).map(id=>read(ids[id])).join(' ');}};
+  return {address:()=>address,field:context.document.getElementById,back:()=>windowEvents.popstate(),welcome:v=>events.welcome({token:'saved-guest',view:v}),blur:()=>windowEvents.blur(),render:v=>events.view(v),buttons:()=>[...ids.content.querySelectorAll('button'),...['settings-panel','confirm-action','winner-popup','requests-panel'].flatMap(id=>ids[id].open?ids[id].querySelectorAll('button'):[])],sent,workers,interrupt:()=>{context.document.hidden=true;documentEvents.visibilitychange();},text:()=>{const read=e=>[e.textContent,...e.children.map(read)].join(' ');return read(ids.content)+' '+['settings-panel','confirm-action','winner-popup','requests-panel'].filter(id=>ids[id].open).map(id=>read(ids[id])).join(' ');}};
 }
 test('lobby exposes Ready and host Start; active turns expose confirmed legal betting actions',()=>{
   const p=page(),players=[{id:'a',name:'A',ready:false},{id:'b',name:'B',ready:true}];
@@ -82,8 +83,9 @@ test('a server turn change dismisses an unsubmitted confirmation instead of bett
 });
 
 test('public results explain eligible best-five hands beside exact payout amounts',()=>{
-  const p=page();p.render({status:'game',you:'a',host:'a',code:'ABC',phase:'result',hand:1,stage:'complete',pot:0,publicCards:true,boards:[['2c','3c','4c','5c','9d']],players:[{id:'a',name:'A',chips:40,award:40,cards:['Ac','Kd'],resultHands:[{category:'Straight flush',description:'Five-high straight flush.',cards:['Ac','2c','3c','4c','5c'].map(card=>({card,defining:true,source:'Board',role:'Makes hand'}))}]},{id:'b',name:'B',chips:0,award:0,cards:['Qh','Qs'],resultHands:[{category:'One pair',description:'Pair of queens.',cards:[],draws:[]}]}],pots:[{amount:40,shares:[{amount:40,winners:[0],awards:[{player:0,amount:40}]}]}]});
+  const p=page();p.render({status:'game',you:'a',host:'a',code:'ABC',phase:'result',hand:1,stage:'complete',pot:0,publicCards:true,boards:[['2c','3c','4c','5c','9d']],players:[{id:'a',name:'A',chips:40,award:40,contribution:20,cards:['Ac','Kd'],resultHands:[{category:'Straight flush',description:'Five-high straight flush.',cards:['Ac','2c','3c','4c','5c'].map(card=>({card,defining:true,source:'Board',role:'Makes hand'}))}]},{id:'b',name:'B',chips:0,award:0,contribution:20,cards:['Qh','Qs'],resultHands:[{category:'One pair',description:'Pair of queens.',cards:[],draws:[]}]}],pots:[{amount:40,shares:[{amount:40,winners:[0],awards:[{player:0,amount:40}]}]}]});
   assert.match(p.text(),/Five-high straight flush/);assert.match(p.text(),/A receives 40/);assert.match(p.text(),/No pot won/);
+  assert.match(p.text(),/Pot breakdown/);assert.match(p.text(),/−20 chips/);
 });
 
 test('break outcome feedback is readable without opening Settings',()=>{
@@ -118,3 +120,72 @@ test('shared room controls follow the table and precede betting history',()=>{
  const p=page(null,false),v={status:'game',you:'a',host:'a',code:'ABC',phase:'ready-to-deal',hand:1,stage:'preflop',pot:3,boards:[[]],event:{kind:'hole'},eventAt:Date.now(),cardDelay:100,players:[{id:'a',name:'A',chips:99,cards:['Ah','Kd']},{id:'b',name:'B',chips:98,cards:[null,null]}]};
  p.render(v);assert.doesNotMatch(p.text(),/A of hearts|K of diamonds/);await new Promise(r=>setTimeout(r,110));assert.match(p.text(),/A of hearts/);
  });
+
+test('CasualBack and Settings give the same seat-release warning before leaving',()=>{
+ const p=page();
+ p.render({status:'game',you:'a',host:'b',config:{format:'casual',startingStack:100},code:'ABC',phase:'turn',hand:1,stage:'preflop',actor:'b',boards:[[]],pot:3,players:[{id:'a',name:'Ivy',chips:99,cards:['Ah','Kd']},{id:'b',name:'Sam',chips:98,cards:[null,null]}]});
+ p.back();
+ assert.match(p.text(),/Ivy.*seat.*released/i);
+ assert.doesNotMatch(p.text(),/stays reserved/);
+ p.buttons().find(b=>b.textContent==='Cancel').onclick();
+ p.buttons().find(b=>b.id==='online-settings').onclick();
+ p.buttons().find(b=>b.textContent==='Leave room').onclick();
+ assert.match(p.text(),/Ivy.*seat.*released/i);
+ assert.equal(p.sent.length,0);
+});
+
+const actingHost=()=>({status:'game',you:'a',host:'a',code:'ABC',phase:'turn',hand:1,stage:'preflop',actor:'a',pot:3,boards:[[]],players:[{id:'a',name:'A',chips:19,cards:['Ah','Kd']},{id:'b',name:'B',chips:18,cards:[null,null]}],legal:{owed:1,call:1,min:4,max:20,canRaise:true}});
+test('HostBreak is actionable from the host turn and disappears on expiry',()=>{
+ const p=page(),v=actingHost();
+ v.breakNotice={players:['b'],expiresAt:Date.now()+10000};
+ p.render(v);
+ const shortcut=p.buttons().find(b=>b.textContent.startsWith('Break requested'));
+ assert.ok(shortcut);shortcut.onclick();
+ assert.match(p.text(),/Grant break\? B/);
+ p.buttons().find(b=>b.textContent==='Grant break').onclick();
+ assert.equal(p.sent.at(-1).type,'break-decision');
+ v.breakNotice.expiresAt=Date.now()-1;p.render(v);
+ assert.doesNotMatch(p.text(),/Grant break/);
+});
+
+test('LobbyPriority shows requests before collapsed rules and reserves primary styling for enabled actions',()=>{
+ const p=page(),v={status:'lobby',you:'a',host:'a',code:'ABC',config:{format:'casual',startingStack:100,clockSeconds:30},players:[{id:'a',name:'Alex',ready:false}],pending:[{id:'b',name:'B'}]};
+ p.render(v);
+ assert.match(p.text(),/Requests · 1.*Edit rules/);
+ assert.match(p.text(),/one more player/i);
+ const start=()=>p.buttons().find(b=>b.textContent==='Start game');
+ assert.ok(start().disabled);assert.doesNotMatch(start().className||'',/primary/);
+ v.players.push({id:'b',name:'B',ready:true});v.players[0].ready=true;v.pending=[];p.render(v);
+ assert.ok(!start().disabled);assert.match(start().className,/primary/);
+});
+
+test('NextDeal shows a recovery action until the server reports two funded seats',()=>{
+ const p=page(),v={...actingHost(),phase:'result',actor:null,canDealNextHand:false,pots:[],pending:[],history:[],config:{format:'casual',startingStack:100}};
+ v.players[0].award=3;v.players[1].vacant=true;v.players[1].chips=0;v.players[1].folded=true;
+ p.render(v);
+ assert.doesNotMatch(p.text(),/Next hand/);
+ assert.match(p.text(),/Invite player/);
+ v.pending=[{id:'c',name:'Chris'}];p.render(v);assert.match(p.text(),/Review requests/);
+ v.canDealNextHand=true;p.render(v);assert.match(p.text(),/Next hand/);
+ assert.doesNotMatch(p.text(),/Waiting for at least two/);
+});
+
+test('ExpiredInvite clears the old code and URL while preserving the entered name',()=>{
+ const p=page(null,true,'?room=XYZ');
+ p.render({status:'home'});
+ const name=p.field('online-name');name.value='Drew';name.oninput();
+ assert.equal(p.field('online-code').value,'XYZ');
+ p.render({status:'closed'});
+ assert.equal(p.field('online-code').value,'');
+ assert.equal(p.address(),'/online');
+ assert.equal(p.field('online-name').value,'Drew');
+ assert.equal(p.buttons().find(b=>b.className==='primary').textContent,'Create room');
+});
+
+test('SingleReturn keeps just one turn shortcut above a short online table',()=>{
+ const p=page();p.render(actingHost());
+ p.buttons().find(b=>b.textContent==='View table').onclick();
+ const returns=p.buttons().filter(b=>b.textContent==='Return to your turn');
+ assert.equal(returns.length,1);returns[0].onclick();
+ assert.match(p.text(),/Show my cards/);
+});

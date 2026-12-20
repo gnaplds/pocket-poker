@@ -2,6 +2,30 @@
 const safe=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const chipCount=n=>n+(n===1?' chip':' chips');
 const chipLabel=amount=>Preferences.get().quoteChips?`'${amount}'`:String(amount);
+function turnContext(history,stage,nameAt,legal){
+  const actions=(history||[]).filter(e=>e.stage===stage);
+  const start=actions.findLastIndex(e=>/^(Big blind|Small blind|Bet |Raise to )/.test(e.text));
+  const describe=e=>{
+    const verb=e.text.replace(/^Big blind /,'posted the big blind of ').replace(/^Small blind /,'posted the small blind of ')
+      .replace(/^Raise to /,'raised to ').replace(/^Bet /,'bet ').replace(/^Call \d+/,'called')
+      .replace(/^Check/,'checked').replace(/^Fold/,'folded');
+    return nameAt(e.player)+' '+verb;
+  };
+  const lines=start<0?[]:[describe(actions[start])];
+  const recent=actions.slice(start+1);
+  if(recent.length<=2)lines.push(...recent.map(describe));
+  else for(const [type,label] of [['Call','called'],['Check','checked'],['Fold','folded']]){
+    const count=recent.filter(e=>e.text.startsWith(type)).length;
+    if(count)lines.push(count+' '+label);
+  }
+  if(!actions.length)lines.push('You’re first to act');
+  if(stage==='preflop'&&!legal.owed&&legal.canRaise)lines.push('You can check or raise');
+  if(legal.reopened===false&&legal.owed&&legal.max>0&&!legal.canRaise)
+    lines.push('The last all-in was too small to reopen raising.');
+  return lines.join(' · ');
+}
+const callCost=l=>l.owed?chipCount(l.owed)+(l.call<l.owed?' to match':' to call'):'Nothing to call';
+const callAction=(l,stack)=>l.owed?(l.call===stack?'Call all-in ':'Call ')+chipLabel(l.call):'Check';
 // The same 24-unit silhouettes drive cards, inline results, and the Home artwork.
 // Heart from the bundled Inter 750 (U+2665), spade and diamond from the game, club from Home.
 const suitShapes={
@@ -46,8 +70,8 @@ function gameRulesHTML(c,prefix,online=false){
   const choices=(key,title,value,items)=>`<fieldset id="${prefix}-${key}" class="setting-choices"><legend>${title}</legend><div class="choice-row">${items.map(([v,label])=>`<label><input type="radio" name="${prefix}-${key}" value="${v}" ${String(value)===String(v)?'checked':''}><span>${label}</span></label>`).join('')}</div></fieldset>`;
   const format=choices('format','Game format',c.format,[['casual','Casual'],['tournament','Tournament']]);
   const levels=choices('minutes',online?'Minutes per blind level':'Blinds double every',c.levelMinutes,[5,10,15].map(n=>[n,n+' min']));
-  const info=`<div id="${prefix}-levels" ${c.format==='tournament'?'':'hidden'}>${levels}<p>${online?'The group stays fixed. Blinds start at 1/2 and double each level, starting with the next hand.':'Fixed group. Blinds start at 1/2. Increases apply next hand.'}</p></div><p id="${prefix}-casual" ${c.format==='casual'?'':'hidden'}>${online?'Add chips or players between hands. Blinds stay at 1/2.':'Fixed 1/2 blinds. Add chips or players between hands.'}</p>`;
-  const stack=`<label for="${prefix}-stack">Starting chips ${online?`<output id="${prefix}-stack-value">${c.startingStack}</output>`:''}</label>
+  const info=`<div id="${prefix}-levels" ${c.format==='tournament'?'':'hidden'}>${levels}<p>${online?'The group stays fixed. Blinds start at 1/2 and double each level, starting with the next hand.':'Fixed group. Blinds start at 1/2. Increases apply next hand.'}</p></div><p id="${prefix}-casual" ${c.format==='casual'?'':'hidden'}>${online?'Add chips or players between hands. Blinds stay at 1/2.':'1/2 blinds. Add chips or players between hands.'}</p>`;
+  const stack=`<label for="${prefix}-stack">Starting chips <output id="${prefix}-stack-value">${c.startingStack}</output></label>
     <input id="${prefix}-stack" type="range" min="0" max="4" step="1" value="${Math.max(0,amounts.indexOf(c.startingStack))}" aria-valuetext="${c.startingStack} chips">
     <div class="range-labels" aria-hidden="true">${amounts.map(n=>`<span>${n}</span>`).join('')}</div>`;
   const clock=online?choices('clock','Called-clock countdown',c.clockSeconds,[30,60,90].map(n=>[n,n+' sec']))+'<p>A player gets 30 seconds to think before someone can call clock.</p>':'';
@@ -96,7 +120,7 @@ const uiIcon=name=>`<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" 
 // A phone slider can have more chip values than physical pixels.
 function wagerRange(id,legal,description){
   const {min,max,canRaise}=legal;
-  return `<div class="chip-adjust"><button type="button" id="${id}-less" aria-label="Decrease by one chip">−</button>
+  return `<div class="chip-adjust"${min===max?' hidden':''}><button type="button" id="${id}-less" aria-label="Decrease by one chip">−</button>
     <div><label class="visually-hidden" for="${id}">Bet size</label><input id="${id}" type="range" min="${min}" max="${max}" step="1" value="${min}" ${canRaise&&min<max?'':'disabled'} aria-describedby="${description}">
     <div class="range-labels"><span>Min · ${min}</span><span>Max · ${max}</span></div></div>
     <button type="button" id="${id}-more" aria-label="Increase by one chip">+</button></div>`;
@@ -119,7 +143,9 @@ function wireWager(slider,less,more,{min,max},update){
 }
 
 // Stable seat numbers distinguish names with the same visible prefix.
-function seatName(name,index){
+function seatName(name,index,duplicate=false){
+  if(duplicate)return `<strong class="seat-identity" aria-label="${safe(name)} · Seat ${index+1}"><span>${safe(name)}</span> · ${index+1}</strong>`;
+
   const number=name==='Player '+(index+1)?'':`<span class="seat-number">#${index+1}</span> `;
   return `<strong class="seat-identity" title="${safe(name)}">${number}${safe(name)}</strong>`;
 }
@@ -169,14 +195,21 @@ function wireBoardLines(container,prefix,disclosure){
 }
 
 // Only supply revealed, winning hands. A fold win never needs the player's cards.
-function winnerSummary({winners,boards,nameAt,handAt,awards,showdown,gameOver=false}){
+function netLabel(net){
+  return net===0?'No change':(net>0?'+':'−')+chipCount(Math.abs(net));
+}
+function winnerSummary({winners,boards,nameAt,handAt,awards,contributions,stacks,showdown,gameOver=false,summaryOnly=false}){
   const single=winners.length===1;
-  const title=single?nameAt(winners[0])+(gameOver?' wins the game!':' wins!'):awards?'Pot winners':'Winning hands';
+  const title=single?nameAt(winners[0])+(gameOver?' wins the game!':' wins!'):awards?'Hand results':'Winning hands';
   let html='';
   if(awards){
-    const reward=i=>`<span class="reward">+${chipLabel(awards[i])} ${awards[i]===1?'chip':'chips'}</span>`;
-    html=single?reward(winners[0]):winners.map(i=>`<div class="reward-row"><strong>${safe(nameAt(i))}</strong>${reward(i)}</div>`).join('');
+    html=winners.map(i=>{
+      const net=awards[i]-contributions[i];
+      if(summaryOnly)return `<div class="reward-row"><strong>${safe(nameAt(i))}</strong><span class="reward">${netLabel(net)}</span></div>`;
+      return `<div class="reward-detail"><div class="reward-row">${single?'':'<strong>'+safe(nameAt(i))+'</strong>'}<span class="reward">${netLabel(net)}</span></div><div>${chipLabel(stacks[i]-net)} → ${chipCount(stacks[i])}</div><small>Received ${chipLabel(awards[i])} · Contributed ${chipLabel(contributions[i])}</small></div>`;
+    }).join('');
   }
+  if(summaryOnly)return {title,html};
   if(!showdown)return {title,html:html+'<p>Everyone else folded.</p>'};
   for(const [j,indices] of boards.entries()){
     const groups=new Map();
@@ -201,4 +234,60 @@ function winnerSummary({winners,boards,nameAt,handAt,awards,showdown,gameOver=fa
     }
   }
   return {title,html};
+}
+
+// The review order is independent of the seats used for dealing and payouts.
+function handReview(players,pots,boards){
+  const order=players.map((p,i)=>i).filter(i=>players[i].seated!==false)
+    .sort((i,j)=>players[j].award-players[i].award||Number(players[i].folded)-Number(players[j].folded));
+  const first=order[0],leader=players[first]?.award> (players[order[1]]?.award??0)?first:null;
+  const won=(i,j)=>pots.some(p=>p.shares[j]?.awards.some(a=>a.player===i&&a.amount>0));
+  const firstWin=i=>boards.findIndex((_,j)=>won(i,j));
+  const jump=order.length>=6||boards.length>1||pots.length>1;
+  const overview=boards.flatMap((board,j)=>{
+    if(board.length!==5)return [];
+    const totals=new Map();
+    for(const pot of pots)for(const a of pot.shares[j].awards){
+      if(a.amount)totals.set(a.player,(totals.get(a.player)||0)+a.amount);
+    }
+    return Array.from(totals,([i,amount])=>{
+      const p=players[i],rank=p.rankings?.[j]??p.resultHands?.[j];
+      if(!rank)return '';
+      const tied=pots.some(pot=>pot.shares[j].winners.length>1&&pot.shares[j].winners.includes(i));
+      return (boards.length>1?'Board '+'ABC'[j]+' · ':'')+p.name+' · '+rank.category+(tied?' (tie)':'')+' · '+chipCount(amount);
+    }).filter(Boolean);
+  });
+  const breakdown=pots.map((pot,k)=>({
+    title:(k?'Side pot '+k:'Main pot')+' · '+chipCount(pot.amount),
+    rows:pot.shares.map((share,j)=>(boards.length>1?'Board '+'ABC'[j]+': ':'')+
+      share.awards.map(a=>players[a.player].name+' receives '+a.amount).join(' · ')+(share.winners.length>1?' (tie)':''))
+  }));
+  const returns=players.flatMap(p=>p.returned?[p.name+': '+p.returned+' unmatched chips returned']:[]);
+  return {order,leader,firstWin,won,jump,overview,breakdown,returns};
+}
+function reviewHeader(review){
+  return (review.jump?'<button type="button" class="history-jump">Jump to history</button>':'')+
+    review.overview.map(line=>'<p class="review-board">'+safe(line)+'</p>').join('')+
+    '<details class="pot-details"><summary>Pot breakdown</summary>'+
+    review.breakdown.map(p=>'<div class="payout"><strong>'+safe(p.title)+'</strong>'+p.rows.map((row,j)=>'<div>'+safe(row)+'</div>'+(p.reasons?`<p class="win-reason">${safe(p.reasons[j])}</p>`:'')).join('')+'</div>').join('')+
+    review.returns.map(r=>'<p>'+safe(r)+'</p>').join('')+'</details>';
+}
+function reviewNet(p){
+  const net=p.award-p.contribution;
+  return '<span class="net-change '+(net>0?'gain':net<0?'loss':'')+'">'+netLabel(net)+'</span>';
+}
+function reviewBoard(label,body,multiple,open){
+  return multiple?'<details class="review-board-detail"'+(open?' open':'')+'><summary>'+safe(label)+'</summary>'+body+'</details>':
+    '<h3>'+safe(label)+'</h3>'+body;
+}
+function wireHistoryJump(container,history){
+  const button=container.querySelector('.history-jump');
+  if(button&&history)button.onclick=()=>{
+    const board=document.getElementById(history.id==='sim-history'?'sim-community':'mp-community');
+    const pinnedHeight=board?.offsetHeight||board?.querySelector('.pot-strip')?.offsetHeight||0;
+    history.style.scrollMarginTop=(pinnedHeight+8)+'px';
+    history.setAttribute('tabindex','-1');
+    history.focus({preventScroll:true});
+    history.scrollIntoView({block:'start'});
+  };
 }

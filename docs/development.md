@@ -25,7 +25,9 @@ For phone testing on a trusted local network, use `--bind 0.0.0.0` and open the 
 | `web/scripts/equity-worker.js` | Background jobs for all equity displays |
 | `web/scripts/equity-bars.js` | Shared bar labels, rendering, update motion |
 | `web/scripts/presentation.js` | Shared cards, board labels, and clockwise seat layout |
+| `web/brand/card-back.svg` | Shared face-down artwork, simplified automatically at deck and seat sizes |
 | `web/scripts/simulation.js` | Simulation UI |
+| `web/scripts/sound.js`, `web/sounds/crisp.wav` | Device audio and timed clips for confirmed play events. Keep clip offsets in sync with the WAV. [Recording credits](sound-credits.md) |
 | `web/scripts/home.js` | Animated Home artwork and menu |
 | `web/scripts/app.js` | Screen navigation, setup, Study, Pass & Play, and calculator UI |
 | `web/scripts/routes.js` | URLs, history traversal, guarded departure |
@@ -53,6 +55,8 @@ python3 -m unittest discover -s tests -p '*_test.py'
 
 The JavaScript suite covers rules, UI event wiring, actual worker evaluation, privacy, equity bars, motion cancellation, direct links, and Back/Forward. Its DOM/history doubles do not establish layout, native touch behavior, or actual browser-history timing. Use the [validation checklist](validation.md) for browser and phone checks.
 
+Run the Chromium checks with `npm run test:browser`. On a fresh machine, run `npx playwright install chromium` once after `npm ci`. Each check uses an isolated browser context and a temporary local server with an in-memory room. These checks cover small-screen controls, navigation, dark-mode readability and player interactions. Use a physical phone for gestures, app interruptions and Wi-Fi checks.
+
 ## Deploy on Netlify
 
 1. Import `gnaplds/pocket-poker` with production branch `main`.
@@ -60,7 +64,7 @@ The JavaScript suite covers rules, UI event wiring, actual worker evaluation, pr
 3. Review a branch locally before an approved push/merge to `main`.
 4. After deployment, verify `/`, a refreshed `/simulation`, `/equity`, `/play`, the old entry redirect, and missing asset behavior. Check that the homepage points to the current browser icon and the 1200 × 630 image at `/brand/share.png`.
 
-The legacy `/dealing-prototype.html` redirects to `/`. Missing files under `/scripts/`, `/styles/`, and `/fonts/` receive a 404 instead of app HTML. Other unknown paths load the app's Page not found view through the SPA fallback (HTTP 200). Existing static files take priority. These rules follow Netlify's [rewrite guidance](https://docs.netlify.com/manage/routing/redirects/rewrites-proxies/) and [redirect options](https://docs.netlify.com/manage/routing/redirects/redirect-options/).
+The legacy `/dealing-prototype.html` redirects to `/`. Missing files under `/scripts/`, `/styles/`, `/sounds/`, and `/fonts/` receive a 404 instead of app HTML. Other unknown paths load the app's Page not found view through the SPA fallback (HTTP 200). Existing static files take priority. These rules follow Netlify's [rewrite guidance](https://docs.netlify.com/manage/routing/redirects/rewrites-proxies/) and [redirect options](https://docs.netlify.com/manage/routing/redirects/redirect-options/).
 
 Only `web/` is published. Tests, current guides, historical `.scratch` files, and Godot work stay outside the public directory. No server-side environment variables or credentials are required. The separate Godot branch is not part of this deployment.
 

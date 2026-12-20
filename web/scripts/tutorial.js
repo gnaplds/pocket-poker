@@ -126,7 +126,7 @@ const Tutorial=(()=>{
       ['The turn','The fourth shared card is a nine. Both players check, so the pot stays at 4 chips.','board'],
       ['The river','The fifth and final shared card is a three. Both players check again. Now it’s time to compare hands.','board'],
       ['Compare the hands','Tap Showdown to reveal both hands. Each player uses the best five cards from their two cards and the board.','showdown'],
-      ['You won 4 chips','Your pair of jacks beats the other player’s pair of nines. The other three cards would matter if both pairs were equal.','best']
+      ['You gained 2 chips','You put in 2 and collected 4. Your pair of jacks beats the other player’s pair of nines. The other three cards would matter if both pairs were equal.','best']
     ]},
     {id:'call',group:'Betting',title:'Check or call',intro:'When does staying in cost chips?',steps:[
       ['Check for free','Lee checked the flop. There’s no bet to match, so tap Check to see the turn without adding chips.','check'],
@@ -328,6 +328,7 @@ const Tutorial=(()=>{
         raise.textContent=(all?'All-in ':v.legal.owed?'Raise to ':'Bet ')+chipLabel(size);
         if(all)raise.dataset.bet='all';
         $('mp-amount').value=size;
+        $('raise-selection').textContent='Pay '+chipCount(size-v.seats[v.actor].paid)+' now';
         target.onclick=()=>confirmBet({type:'bet',action:kind,...(amount?{amount}:{})},
           kind==='raise'&&all?'all':kind,hand.state,()=>advance());
       }

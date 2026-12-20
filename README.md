@@ -8,19 +8,25 @@ Play Texas Hold’em with **2–10 friends on one phone**. Pass the phone for pr
 
 ## Play and study
 
-Choose **Play together** to start or **Continue game** to pick up a saved hand. Tap the Home illustration to tuck the phone back into the pocket or pull it out again.
+**New game and Simulation start with two players.** Use **+** or the player count menu for up to ten. If you already have a setup in progress, refreshing the same tab keeps your choices.
 
-- **Pass & Play:** choose 100/300/500/700/1000 starting chips and Casual or Tournament. Casual keeps 1/2 blinds and allows chip additions and late entry between hands; Tournament doubles blinds at 5/10/15-minute levels. Both retain private Peek, betting confirmations, side pots, rotating positions, saved games, and 1–3 runout voting (the lowest choice wins). Choose **Next hand** to keep playing or **Restart** at game end to edit the setup. Tap the game logo to save and leave after confirmation.
-- **Simulation:** visible hole cards, independent 20-chip deals, manual betting for every seat, street pauses, replay of the same deck, and optional per-card Study Tools.
-- **Equity calculator:** enter two known cards for each player and one community board. Preflop uses 20,000 sampled boards; postflop enumerates every possible remaining board.
+### Pass & Play
 
-**Study → Learn to play** offers seven guided lessons. Play your first hand or jump straight to betting, ties, side pots or multiple runouts. A moving spotlight points to the next action. This browser remembers completed lessons and keeps practice separate from saved games.
+1. Choose **Play together** or **Continue game**. For a new game, choose a starting stack of 100, 300, 500, 700 or 1,000 chips.
+2. Drag the dots beside a name to change seats, or select **Shuffle seats** and review the draw. Seat 1 deals first.
+3. Pass the phone to the player named on the Ready button. They can peek, check the table and confirm an action. The next player receives the phone with the cards hidden.
+4. At showdown, see who won and why. Choose **Review hand** for each player’s chip change and the next dealer, or **Next hand** to keep playing.
 
-**Hand rankings** lists hands from royal flush to high card. Five-card examples stay visible in a compact list; tap each entry to expand its explanation and tie rules.
+**Casual** keeps the blinds at 1/2 and lets you add chips or players between hands. **Tournament** doubles the blinds every 5, 10 or 15 minutes. When betting is finished against all-in players, everyone still in the hand can vote to run the remaining board once, twice or three times. The lowest vote wins.
 
-Simulation and public all-in multiplayer seats show equity bars, with separate A/B/C bars for up to three runouts. The calculator shows bars beside each hand. Percentages remain readable: red → amber → green shows absolute equity; zero has an empty gray bar. Estimates use ≈. Equity includes split-pot shares and does not predict actual side-pot payouts.
+### Study
 
-Shuffle preparation, card dealing, showdown reveals, winning-card emphasis, and ordered chip collection give feedback without controlling payouts. Dealing blocks scrolling and taps until the next pause. Reduced motion skips decorative travel and pulses; private Peek always reveals and conceals immediately.
+- **Learn to play** guides you through seven hands and decisions. Start with your first hand or jump to betting, ties, side pots or multiple boards. Completed lessons are marked on this browser.
+- **Hand rankings** shows examples from royal flush down to high card. Tap a hand to see how ties are decided.
+- **Simulation** lets you see every hand, control every seat and replay the same deck. Each deal starts with 20 chips per player and 1/2 blinds. Use **Study Tools** to step through individual cards.
+- **Equity calculator** compares each hand’s share of the pot. Enter two cards per player and an optional board. The calculator samples 20,000 possible boards before the flop and checks every remaining board after it.
+
+Equity bars include split pots. An ≈ marks an estimate. Simulation and public all-in hands show separate bars for each board. Actual chip awards can differ when there are side pots.
 
 ## Pocket Poker on a phone
 
@@ -30,7 +36,11 @@ Shuffle preparation, card dealing, showdown reveals, winning-card emphasis, and 
 
 | New game | Hand rankings |
 | --- | --- |
-| <img src="docs/images/setup-screen.png" width="280" alt="Four-player seating diagram, game format and starting chip slider"> | <img src="docs/images/rankings-screen.png" width="280" alt="Five-card examples with the royal flush explanation expanded"> |
+| <img src="docs/images/setup-screen.png" width="280" alt="Two-player setup with draggable names, a Shuffle seats option and 100 starting chips"> | <img src="docs/images/rankings-screen.png" width="280" alt="Five-card examples with the royal flush explanation expanded"> |
+
+| Shuffle | Private turn |
+| --- | --- |
+| <img src="docs/images/shuffle-screen.png" width="280" alt="Two green and gold card stacks interleave over the blurred table"> | <img src="docs/images/turn-screen.png" width="280" alt="Player 1 has two face-down cards beside Hold to peek and needs one chip to call"> |
 
 | Learn to play | Guided practice |
 | --- | --- |
@@ -38,7 +48,7 @@ Shuffle preparation, card dealing, showdown reveals, winning-card emphasis, and 
 
 | Simulation | Equity calculator |
 | --- | --- |
-| <img src="docs/images/simulation-screen.png" width="280" alt="Four-player Simulation with a flop, visible hole cards, and hand equity"> | <img src="docs/images/equity-screen.png" width="280" alt="Equity calculator comparing two hands on the flop"> |
+| <img src="docs/images/simulation-screen.png" width="280" alt="Two-player Simulation comparing ace-queen suited and pocket kings on the flop"> | <img src="docs/images/equity-screen.png" width="280" alt="Equity calculator comparing two hands on the flop"> |
 
 ### One eight-player Pass & Play hand
 
@@ -51,6 +61,12 @@ Two players fold before the flop. Follow the six remaining players through the t
 | Turn | Showdown |
 | --- | --- |
 | <img src="docs/images/eight-player-turn.png" width="280" alt="Four community cards and two folded players at the turn"> | <img src="docs/images/eight-player-showdown.png" width="280" alt="Player 7 wins 156 chips with four eights at showdown"> |
+
+Player 7 contributed 26 chips and collected 156, gaining **130 chips**. Review hand shows the same result alongside everyone else’s stacks.
+
+| Winner | Hand recap |
+| --- | --- |
+| <img src="docs/images/eight-player-winner.png" width="280" alt="Player 7 wins with four eights and goes from 100 to 230 chips"> | <img src="docs/images/eight-player-recap.png" width="280" alt="Changes in chips for all eight seats and the next dealer"> |
 
 ## Run locally
 
@@ -80,9 +96,13 @@ Run `npm ci` once with Node.js 26+, then `npm start`. Open the printed laptop ad
 | `/hand-rankings` | Visible card examples with expandable explanations |
 | `/online` | Same-Wi-Fi rooms, available through `npm start` only |
 
-The offline routes open screens, not shared games. Online invitations include a room code and require the laptop server. Opening `/play` resumes a valid local save with private cards concealed; without one it opens setup. Study entries survive screen changes in the same visit but reset on reload. The former `/dealing-prototype.html` entry redirects to `/`.
+Each public link opens a screen. Your cards and saved game stay on your device. Online invitations include a room code and require the laptop server. Opening `/play` resumes a valid local save with private cards concealed; without one it opens setup. Study entries survive screen changes in the same visit but reset on reload. The former `/dealing-prototype.html` entry redirects to `/`.
 
 ## Settings
+
+Sound starts off. In **Settings → Play**, turn on **Game sounds**, adjust **Volume** and tap **Test sound**. The browser remembers both settings. In Pass & Play and Simulation, the shuffle follows the recorded riffle and each dealt or burned card has its own sound. Peek and votes stay silent. [Recording credits](docs/sound-credits.md)
+
+The shuffle, deck and hidden cards share a green back with a gold heart. On the flop, three cards land face down, gather into a stack and turn over as they travel to the board. Reduced motion skips the animation and keeps your sound preference.
 
 On Home, the settings gear sits beside **Study**. Display and Play group the preferences. In Pass & Play, Settings opens on Table with player controls and a persistent Save & Leave button. Dark mode starts off by default. Switching it changes every screen while keeping the cream card faces. Use the gear to choose 10 or T notation, four-color or traditional red-and-black suits, quote chip amounts, show or hide seat-position labels, toggle reduced motion, and adjust dealing speed with a slider across modes. Peek and guidance changes apply to the current multiplayer game; elsewhere they set defaults for new games. Card suits default to four colors. Other defaults are 10 notation, Follow device for motion, and 1× dealing speed. Speed options range from 0.5× to 4× and keep readiness pauses. Changes apply immediately and save on this device; a warning appears if saving fails.
 
@@ -106,6 +126,8 @@ The website uses plain HTML, CSS, JavaScript, and a locally hosted Inter font. O
 npm ci
 npm test
 python3 tests/server_test.py
+npx playwright install chromium
+npm run test:browser
 ```
 
 Use Node.js 26+ and Python 3. The tests cover poker rules, saves, privacy, equity, navigation, real multiplayer requests, and local routing. See [validation](docs/validation.md) for browser and phone checks.
@@ -114,6 +136,8 @@ Use Node.js 26+ and Python 3. The tests cover poker rules, saves, privacy, equit
 | --- | --- |
 | `web/index.html` | App entry and static screen/dialog markup |
 | `web/scripts/` | Poker rules, sessions, screens, routes, equity, and motion |
+| `web/brand/card-back.svg` | Shared card back for the shuffle, deck, seats and private hands |
+| `web/sounds/crisp.wav` | Recorded game sounds and winning notes |
 | `web/scripts/home.js` | Interactive Home illustration and saved-game actions |
 | `web/styles/` | Shared styles, tabletop theme, and pocket artwork |
 | `web/fonts/` | Inter and its license |

@@ -213,10 +213,10 @@ const PocketHome = (()=>{
   }
 
   function render(app,{game,warning,tutorial,gear}){
-    const finished=game?.settled&&!game.canDealNextHand;
+    const finished=game?.settled&&!game.canDealNextHand&&!game.waitingForPlayers;
     const label=game?(finished?'Review results':'Continue game'):warning?'New game':'Play together';
     const count=game?.seats.filter(p=>p.seated).length;
-    const summary=game?`Hand ${game.hand} · ${finished?'Game complete':count+' players · '+(game.config.format==='casual'?'Casual':'Tournament')}`:'';
+    const summary=game?`Hand ${game.hand} · ${finished?'Game complete':game.waitingForPlayers?'Waiting for players':count+' players · '+(game.config.format==='casual'?'Casual':'Tournament')}`:'';
     app.classList.add('ace-home');
     app.innerHTML=`<section class="ace">
       ${corner}${corner}

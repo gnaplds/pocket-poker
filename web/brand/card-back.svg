@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 68 94" preserveAspectRatio="none">
+  <style>
+    /* Keep the heart legible on the deck and the tiny face-down seat cards. */
+    @media (max-width: 30px) {
+      .lattice { display: none }
+      .field { stroke-width: 4 }
+      .inlay { stroke-width: 2 }
+      .heart { transform: scale(1.15) }
+    }
+    @media (max-width: 18px) {
+      .inlay { display: none }
+      .field { stroke-width: 6 }
+      .heart { transform: scale(1.7) }
+    }
+  </style>
+  <defs>
+    <pattern id="weave" width="8.5" height="8.5" patternUnits="userSpaceOnUse">
+      <path d="M0 0L8.5 8.5M0 8.5L8.5 0" stroke="#fff1bd" stroke-opacity=".086"/>
+    </pattern>
+  </defs>
+  <path fill="#fff8e4" d="M0 0H68V94H0Z"/>
+  <rect class="field" x="1.5" y="1.5" width="65" height="91" rx="5.5" stroke="#fff8e4" stroke-width="3" fill="#205741"/>
+  <rect class="lattice" x="3" y="3" width="62" height="88" rx="4" fill="url(#weave)"/>
+  <rect class="inlay" x="7.5" y="7.5" width="53" height="79" rx="2.5" stroke="#ebd499" fill="none"/>
+  <g transform="translate(34 47)">
+    <circle class="inlay" r="16.5" fill="#174634" stroke="#ebd499"/>
+    <g class="heart">
+      <path fill="#ffedb6" transform="scale(.875) translate(-12 -12)" d="M12.01 20.95 3.25 12.19Q2.2 11.13 1.85 9.74Q1.5 8.36 1.85 6.97Q2.2 5.59 3.24 4.57Q4.31 3.52 5.68 3.18Q7.05 2.84 8.41 3.19Q9.78 3.54 10.84 4.57L12.01 5.7 13.16 4.57Q14.23 3.53 15.59 3.18Q16.95 2.83 18.32 3.17Q19.68 3.52 20.74 4.56Q21.8 5.59 22.15 6.97Q22.5 8.36 22.15 9.75Q21.8 11.14 20.75 12.19Z"/>
+    </g>
+  </g>
+</svg>

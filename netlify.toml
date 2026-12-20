@@ -8,6 +8,11 @@
 
 # Existing assets shadow these rules; missing assets must not receive app HTML.
 [[redirects]]
+  from = "/sounds/*"
+  to = "/404.html"
+  status = 404
+
+[[redirects]]
   from = "/scripts/*"
   to = "/404.html"
   status = 404

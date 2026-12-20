@@ -767,3 +767,33 @@ test('removing the acting local player during a break resolves their fold on res
  assert.equal(M.view(s).phase,'result');assert.ok(M.view(s).vacant.includes(actor));
  assert.equal(M.view(M.restore(M.save(s))).phase,'result');
 });
+
+test('chip activity keeps original seat numbers when two players share a name and the game resumes',()=>{
+ let s=M.start(['Alex','Alex'],deck(),0,'hold',true,{startingStack:100});
+ for(const command of [{type:'addChips',player:1},...Array(4).fill({type:'deal'}),{type:'continue'},{type:'ready'},{type:'bet',action:'fold'},{type:'nextHand',deck:deck()}])
+   s=M.command(s,command);
+ assert.equal(M.view(M.restore(M.save(s))).ledger[0].seat,2);
+});
+
+test('SeatPreview preserves the draw across saves, with no cards or tournament time until the first deal',()=>{
+ const names=['Player 7','Maya','Sam'];
+ let game=M.start(names,deck(),0,'hold',true,{format:'tournament'}, {previewSeats:true});
+ assert.equal(M.view(game).phase,'seating');
+ game=M.command(game,{type:'tick',milliseconds:360000});
+ assert.throws(()=>M.command(game,{type:'deal'}));
+ game=M.restore(M.save(game));
+ const v=M.view(game);
+ assert.equal(v.phase,'seating');
+ assert.deepEqual(plain(v.seats.map(p=>p.name)),names);
+ assert.equal(v.button,0);
+ assert.equal(v.remaining,52);assert.equal(v.elapsed,0);
+ assert.ok(v.seats.every(p=>p.cards.length===0));
+ game=M.command(game,{type:'dealFirst'});
+ assert.throws(()=>M.command(game,{type:'dealFirst'}));
+ game=M.command(game,{type:'tick',milliseconds:2000});
+ for(let i=0;i<6;i++)game=M.command(game,{type:'deal'});
+ assert.equal(M.view(game).elapsed,2000);
+ assert.equal(M.view(game).phase,'public');
+ assert.deepEqual(plain(M.view(game).seats.map(p=>p.name)),names);
+ assert.equal(M.view(M.restore(M.save(game))).phase,'public');
+});

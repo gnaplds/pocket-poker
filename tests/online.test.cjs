@@ -464,8 +464,11 @@ test('Casual departure releases its place at settlement even when only one funde
  assert.equal(v.phase,'result');assert.equal(v.players.filter(p=>!p.vacant).length,1);
  assert.equal(v.ledger.filter(e=>e.kind==='Left').length,1);
  assert.equal(v.players.reduce((n,p)=>n+p.chips,0),101);
+ assert.equal(v.canDealNextHand,false);
  const fresh=await client(t,s.url);await fresh.request({type:'join',code:v.code,name:'Replacement'});
- v=(await other.request({type:'sync'})).view;await other.request({type:'approve',guest:v.pending[0].id});await fresh.request({type:'ready',ready:true});
+ v=(await other.request({type:'sync'})).view;await other.request({type:'approve',guest:v.pending[0].id});assert.equal((await other.request({type:'sync'})).view.canDealNextHand,false);
+ await fresh.request({type:'ready',ready:true});
+ assert.equal((await other.request({type:'sync'})).view.canDealNextHand,true);
  v=(await other.request({type:'next-hand'})).view;
  assert.equal(v.players.filter(p=>!p.vacant).length,2);assert.equal(v.players.reduce((n,p)=>n+p.chips,0)+v.pot,201);
 });
@@ -485,9 +488,10 @@ test('zero-chip Casual players can request chips after losing an all-in and retu
  await actor.request({type:'bet',id:'all-for-rebuy',revision:v.revision,action:'raise',amount:100});v=(await other.request({type:'sync'})).view;await other.request({type:'bet',id:'call-for-rebuy',revision:v.revision,action:'call'});
  await h.request({type:'vote',count:1});await g.request({type:'vote',count:1});
  for(let i=0;i<3;i++){const rev=(await h.request({type:'sync'})).view.revision;done=waitView(h.c,v=>v.phase!=='dealing'&&v.revision>rev);await h.request({type:'deal'});v=await done;}
- assert.equal(v.gameOver,false);const loser=v.players.find(p=>p.chips===0);assert.ok(loser);
+ assert.equal(v.gameOver,false);assert.equal(v.canDealNextHand,false);const loser=v.players.find(p=>p.chips===0);assert.ok(loser);
  const lost=loser.id===v.you?h:g;assert.equal((await lost.request({type:'request-chips'})).ok,true);
  assert.equal((await h.request({type:'chips-decision',guest:loser.id,approve:true})).ok,true);
+ assert.equal((await h.request({type:'sync'})).view.canDealNextHand,true);
  v=(await h.request({type:'next-hand'})).view;assert.equal(v.players.filter(p=>p.seated).length,2);assert.equal(v.players.reduce((n,p)=>n+p.chips,0)+v.pot,300);
 });
 
