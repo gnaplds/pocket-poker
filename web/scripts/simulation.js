@@ -35,9 +35,10 @@ function syncSimulationEquity(){
   if(key!==simEquity.key){simEquity.key=key;startSimulationEquity();}else renderSimulationEquity();
 }
 function startSimulationEquity(){
-  stopSimulationEquity('running');simEquity.error='';renderSimulationEquity();
+  stopSimulationEquity('running');simEquity.error='';
   const id=simJob,visible=simulationVisible();
   if(visible.folded.filter(f=>!f).length===1){simEquity.results=[...Equity.simulation(visible)];simEquity.status='complete';renderSimulationEquity();return;}
+  renderSimulationEquity();
   try{
     simWorker=new Worker("/scripts/equity-worker.js");
     simWorker.onmessage=({data})=>{
@@ -59,11 +60,17 @@ function simulationPercent(i,details=false){
     return EquityBars.html(p?.equity,estimated,state.twice?('ABC'[j]):'')+(details&&p?`<span class="equity-details">Win ${EquityBars.percent(p.win,estimated)} · Tie ${EquityBars.percent(p.tie,estimated)}</span>`:'');
   }).join('');
 }
+function wonByFold(){
+  return state.betting?.settled&&state.betting.folded.filter(f=>!f).length===1;
+}
 function renderSimulationEquity(){
   const status=$('sim-equity-status');
   const text=simEquity.status==='incomplete'?'Hand equity appears after the hole cards are dealt.':simEquity.status==='dealing'?'Hand equity waits for the completed street.':simEquity.status==='cancelled'?'Calculation cancelled.':simEquity.status==='error'?simEquity.error:simEquity.results.map((r,j)=>r?`Board ${'ABC'[j]} · ${r.exact?(r.done?'Exact':'Enumerating'):'Estimated'} · ${r.done?'':r.completed.toLocaleString()+' / '}${r.total.toLocaleString()} ${r.total===1?'board':'boards'}`:'').join(' · ')||'Calculating hand equity…';
   const action=simEquity.status==='running'?'cancel':['cancelled','error'].includes(simEquity.status)?'retry':'';
-  if(status.dataset.action===action&&$('sim-equity-progress'))$('sim-equity-progress').textContent=text;
+  if(wonByFold()){
+    status.innerHTML='<p>Everyone else folded. No showdown.</p>';
+    status.dataset.action='fold';
+  }else if(status.dataset.action===action&&$('sim-equity-progress'))$('sim-equity-progress').textContent=text;
   else {const aboutOpen=$('sim-equity-about')?.open;status.dataset.action=action;status.innerHTML=`<p id="sim-equity-progress">${safe(text)}</p>${action?`<button id="sim-equity-${action}">${action==='cancel'?'Cancel calculation':'Calculate again'}</button>`:''}<details id="sim-equity-about"${aboutOpen?' open':''}><summary>About hand equity</summary><p>Hand equity compares all non-folded hands in one equal pot, not actual chip payouts or side pots. Estimates may vary.</p></details>`;}
   state.hands.forEach((_,i)=>{if($('sim-equity-seat-'+i))EquityBars.update($('sim-equity-seat-'+i),simulationPercent(i));if($('sim-equity-detail-'+i))EquityBars.update($('sim-equity-detail-'+i),simulationPercent(i,true));});
   if(action==='cancel')$('sim-equity-cancel').onclick=()=>{stopSimulationEquity();renderSimulationEquity();};
@@ -117,8 +124,8 @@ function resultsHTML(){
     const outcome=simulationOutcome(i);
     const preview=h.length===2?`<span class="sim-pair">${h.map(c=>card(c)).join('')}</span>`:'';
     return `<details class="player-result"${review?.leader===i?' open':''}><summary><strong>${safe(name(i))}</strong>${preview}${outcome?`<span aria-label="${state.betting?.folded[i]?'Folded, '+outcome.label:outcome.label}" class="result-outcome ${outcome.won?'outcome-winner':''}">${state.betting?.folded[i]?'Folded':outcome.label}${review?reviewNet(players[i]):''}</span>`:state.betting?.folded[i]?'Folded':''}</summary><div class="sim-player-overview"><div class="hole-cards">${[0,1].map(j=>card(h[j])).join('')}</div><div id="sim-equity-detail-${i}" class="sim-equity-detail"></div></div>${state.boards.map((board,j)=>{const r=activeResult(board);
-      if(!r)return j===0?'<p class="minor">Best five cards appear on the flop.</p>':'';
-      const body=winsBoard(state,i,j)?winningCards(h,board,`sim-${i}-${j}`):'<small>Best five cards</small><div class="best-cards">'+r.hands[i].cards.map(c=>card(c,'small-card')).join('')+'</div>';
+      if(!r)return j===0&&!wonByFold()?'<p class="minor">Best five cards appear on the flop.</p>':'';
+      const body=!wonByFold()&&winsBoard(state,i,j)?winningCards(h,board,`sim-${i}-${j}`):'<small>Best five cards</small><div class="best-cards">'+r.hands[i].cards.map(c=>card(c,'small-card')).join('')+'</div>';
       return reviewBoard((state.twice?'Board '+'ABC'[j]+' · ':'')+r.hands[i].category,body,state.stage==='complete'&&state.boards.length>1,review?.firstWin(i)===j);
     }).join('')}</details>`;
   }).join('');
@@ -181,23 +188,29 @@ function render() {
   wireHistoryJump($('results'),$('sim-history'));
   $('sim-history').innerHTML='<h2>Betting history</h2>'+Match.historyRounds(state).map(round=>`<section class="history-round"><h3>${safe(round.label)}</h3>${round.actions.length?'<ol>'+round.actions.map(e=>`<li>${safe(name(e.player))}: ${safe(e.text)}</li>`).join('')+'</ol>':'<p>No betting</p>'}</section>`).join('');
 }
+function guiding(){return guideStep>0&&guideStep<guides[guideKey].steps.length;}
 function controls() {
+  const guided=guiding();
+  $('guide-controls').hidden=!guided;
+  $('guide-exit').disabled=guideBusy||busy;
+  if(guided)$('guide-status').textContent='Step '+(guideStep+1)+' of '+guides[guideKey].steps.length;
   $('simulation').dataset.tableState=state.stage==='complete'?'result':busy||playing?'dealing':waiting()?'turn':'ready';
   $('sim-street-actions').hidden=waiting()||simPaused;
   $('simulation').dataset.paused=String(simPaused);
   $('notice').hidden=waiting()||simPaused;
   const board=state.boards[state.board],street=state.queue[0]?.stage||(board.length===0?'flop':board.length===3?'turn':'river');$('sim-deal').textContent=state.stage==='complete'?'Hand complete':state.stage==='dealing'?'Deal hole cards':(state.queue.length?'Finish ':'Deal ')+street+(state.twice?' · Board '+('ABC'[state.board]):'');
+  if(guided)$('sim-deal').textContent=guides[guideKey].steps[guideStep][0];
   $('sim-deal').disabled=simPaused||busy||playing||guideBusy||waiting()||state.stage==='complete';
-  $('next').disabled=simPaused||busy||playing||guideBusy||waiting()||state.stage==='complete';
-  for(const id of ['once','twice','thrice'])$(id).disabled=simPaused||busy||playing||guideBusy||!Poker.canRunTwice(state);
-  $('play').disabled=simPaused||guideBusy||waiting()||state.stage==='complete'||(busy&&!playing);
+  $('next').disabled=guided||simPaused||busy||playing||guideBusy||waiting()||state.stage==='complete';
+  for(const id of ['once','twice','thrice'])$(id).disabled=guided||simPaused||busy||playing||guideBusy||!Poker.canRunTwice(state);
+  $('play').disabled=guided||simPaused||guideBusy||waiting()||state.stage==='complete'||(busy&&!playing);
   $('play').textContent=playing?'Pause':busy?'Finishing card…':'Play';
   $('shuffle').disabled=busy||guideBusy; $('replay').disabled=busy||guideBusy;
   $('betting-mode').disabled=busy||playing||guideBusy;
   $('deal-only').disabled=$('player-count').disabled=busy||playing||guideBusy;
   $('player-less').disabled=$('player-count').disabled||state.players<=2;
   $('player-more').disabled=$('player-count').disabled||state.players>=10;
-  document.querySelectorAll('[data-guide]').forEach(b=>b.disabled=simPaused||busy||playing||guideBusy);
+  document.querySelectorAll('[data-guide]').forEach(b=>b.disabled=guided||simPaused||busy||playing||guideBusy);
 }
 function invalidateGuide(){guideStep=0;}
 async function animateCard(event,nextState) {
@@ -263,7 +276,7 @@ async function play(){
 }
 function reset(players,deck,message){
   GameSound.stop();
-  simBoards.reset();
+  invalidateGuide();simBoards.reset();
   FX.clear();FX.resetHighlights();simPrepared=false;stopSimulationEquity('incomplete');simEquity.key='';simCelebrated=false;$('sim-winner').close();$('sim-celebration').innerHTML='';playing=false;simPaused=false;playbackId++;state=Poker.create(players,deck,$('betting-mode').checked);$('player-count').value=String(players);
   notice=message;render();
 }
@@ -283,12 +296,18 @@ async function shuffleNew(){
 }
 function selectRuns(count){state=Poker.runBoards(state,count);notice=count+' run'+(count===1?'':'s')+' selected. Keep the same hands and finish each board in order.';render();}
 function twice(){selectRuns(2);}
-async function stage(){if(simPaused||busy||waiting())return false;const id=playbackId,unlock=FX.lockDealing();try{do{await oneCard(true);}while(!simPaused&&id===playbackId&&!$('simulation').hidden&&!waiting()&&state.stage!=='complete'&&!state.log.at(-1).end);}finally{unlock();}}
+async function stage(){if(simPaused||busy||waiting())return false;const id=playbackId,unlock=FX.lockDealing();try{do{await oneCard(true);}while(!simPaused&&id===playbackId&&!$('simulation').hidden&&!waiting()&&state.stage!=='complete'&&!state.log.at(-1).end);return !!state.log.at(-1)?.end;}finally{unlock();}}
+async function firstFlopCard(){
+  const id=playbackId;
+  if(!state.burns.length)await oneCard();
+  if(!simPaused&&id===playbackId&&!state.boards[0].length)await oneCard();
+  return state.boards[0].length===1;
+}
 const guides={
  normal:{text:'Follow one fixed four-player deal. Watch the two passes, each burn, and Seat 1 making a royal flush at the turn.',steps:[['Load example',()=>load('normal')],['Deal hole cards',stage],['Burn + flop',stage],['Burn + turn',stage],['Burn + river',stage]]},
  twice:{text:'Both players flop three of a kind. Share that flop, finish A, then B. Seat 1 wins A; Seat 2 makes four kings and wins B.',steps:[['Load example',()=>load('twice')],['Deal hole cards',stage],['Burn + flop',stage],['Run it twice',twice],['Deal A turn',stage],['Deal A river',stage],['Deal B turn',stage],['Deal B river',stage]]},
  tie:{text:'The board becomes a royal flush. Both players use the board and tie, even though their hole cards differ.',steps:[['Load example',()=>load('tie')],['Deal hole cards',stage],['Burn + flop',stage],['Burn + turn',stage],['Burn + river: tie',stage]]},
- boundary:{text:'A partially dealt flop is not a decision point. Try starting two runs during it, then complete the flop and try again.',steps:[['Load example',()=>load('twice')],['Deal hole cards',stage],['Burn + first flop card',async()=>{await oneCard();await oneCard();}],['Try two runs now',()=>{try{Poker.runTwice(state);}catch(e){notice='Correctly blocked: finish the flop before choosing two runs.';render();}}],['Finish the flop',stage],['Now run it twice',twice],['Deal A turn',stage],['Deal A river',stage],['Deal B turn',stage],['Deal B river',stage]]}
+ boundary:{text:'A partially dealt flop is not a decision point. Try starting two runs during it, then complete the flop and try again.',steps:[['Load example',()=>load('twice')],['Deal hole cards',stage],['Burn + first flop card',firstFlopCard],['Try two runs now',()=>{try{Poker.runTwice(state);}catch(e){notice='Correctly blocked: finish the flop before choosing two runs.';render();}}],['Finish the flop',stage],['Now run it twice',twice],['Deal A turn',stage],['Deal A river',stage],['Deal B turn',stage],['Deal B river',stage]]}
 };
 function load(key){return replaceSimulation(()=>{$('betting-mode').checked=false;const ex=examples[key];reset(ex.players,ex.deck,'Fixed walkthrough deck loaded. This order makes the example repeatable.');});}
 function showActingSeat(){
@@ -302,6 +321,7 @@ function showActingSeat(){
   scroll.scrollTop+=Math.min(box.top-top,Math.max(0,box.bottom-bottom));
 }
 
+let wagerDraft=null;
 function renderBetting() {
   const b=state.betting;
   const pause=simPaused?'<button id="sim-pause">Resume simulation</button>':'<button id="sim-pause" aria-label="Pause simulation" title="Pause simulation"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><rect x="3" y="2" width="4" height="14" rx="1"/><rect x="11" y="2" width="4" height="14" rx="1"/></svg></button>';
@@ -318,10 +338,8 @@ function renderBetting() {
   if(!waiting())body+=pause;
   $('betting-panel').innerHTML=body+(waiting()?'</div>':'');
   $('sim-pause').onclick=()=>{
-    const amount=waiting()?$('raise-to').value:null;
     GameSound.stop();
     simPaused=!simPaused;playing=false;playbackId++;render();
-    if(amount!==null){$('raise-to').value=amount;$('raise-to').oninput();}
     $('sim-pause').focus({preventScroll:true});
   };
   if(b?.actor!==null&&b?.actor!==undefined){
@@ -333,9 +351,13 @@ function renderBetting() {
       toggle.textContent=bets.hidden?'Show actions':'View table';
       if(bets.hidden)$('sim-table-start').scrollIntoView({block:'start',behavior:'instant'});
     };
-    const update=()=>{const value=Number($('raise-to').value),all=value===l.max;$('raise').textContent=all?'All-in '+chipLabel(b.stacks[i]):(b.currentBet?'Raise to ':'Bet ')+chipLabel(value);$('raise').dataset.bet=all?'all':'raise';$('sim-raise-selection').innerHTML='<strong>Pay '+chipCount(value-b.paid[i])+' now</strong>'; $('raise-to').setAttribute('aria-valuetext','Pay '+chipCount(value-b.paid[i])+' now; '+value+' total this round');};
+    if(wagerDraft?.decision===state)$('raise-to').value=String(wagerDraft.value);
+    const update=()=>{const value=Number($('raise-to').value),all=value===l.max;
+      wagerDraft={decision:state,value};
+      $('raise').textContent=all?'All-in '+chipLabel(b.stacks[i]):(b.currentBet?'Raise to ':'Bet ')+chipLabel(value);$('raise').dataset.bet=all?'all':'raise';$('sim-raise-selection').innerHTML='<strong>Pay '+chipCount(value-b.paid[i])+' now</strong>'; $('raise-to').setAttribute('aria-valuetext','Pay '+chipCount(value-b.paid[i])+' now; '+value+' total this round');};
 
-    const ask=(action,amount)=>simConfirm(()=>wager(action,amount),name(i)+': '+(action==='raise'?($('raise').textContent+'?'):action==='call'?'Call '+chipLabel(l.call)+' chips?':action==='fold'?'Fold this hand?':'Check without adding chips?'),null,action==='fold'?'Fold hand':action==='call'&&l.call===b.stacks[i]||action==='raise'&&amount===l.max?'Go all-in · '+chipLabel(b.stacks[i])+' chips':action==='call'?'Call '+chipLabel(l.call)+' chips':action==='raise'?$('raise').textContent+' chips':'Check');
+    const callLabel='Call '+chipCount(l.call,chipLabel(l.call));
+    const ask=(action,amount)=>simConfirm(()=>wager(action,amount),name(i)+': '+(action==='raise'?($('raise').textContent+'?'):action==='call'?callLabel+'?':action==='fold'?'Fold this hand?':'Check without adding chips?'),null,action==='fold'?'Fold hand':action==='call'&&l.call===b.stacks[i]||action==='raise'&&amount===l.max?'Go all-in · '+chipCount(b.stacks[i],chipLabel(b.stacks[i])):action==='call'?callLabel:action==='raise'?$('raise').textContent+' chips':'Check');
     $('fold').onclick=()=>ask('fold');$('call-check').onclick=()=>ask(l.owed?'call':'check');$('raise').onclick=()=>ask('raise',Number($('raise-to').value));
     for(const id of ['fold','call-check','raise','raise-to'])if(simPaused||busy||playing||guideBusy)$(id).disabled=true;
     $('raise').disabled=simPaused||busy||playing||guideBusy||!l.canRaise;
@@ -362,13 +384,20 @@ function wager(action,amount) {
 
 function renderGuide(){
   const g=guides[guideKey];
-  $('guide').innerHTML=`<p class="guide-desc">${g.text}</p><div class="guide-step"><span class="guide-progress">${guideStep<g.steps.length?'Step '+(guideStep+1)+' of '+g.steps.length:'Walkthrough complete'}</span><button id="guide-next" ${simPaused||busy||playing||guideBusy?'disabled':''}>${guideStep<g.steps.length?g.steps[guideStep][0]:'Restart walkthrough'}</button></div>`;
-  $('guide-next').onclick=async()=>{
+  $('guide').innerHTML=`<p class="guide-desc">${g.text}</p><div class="guide-step" ${guiding()?'hidden':''}><span class="guide-progress">${guiding()?'':guideStep<g.steps.length?'Step '+(guideStep+1)+' of '+g.steps.length:'Walkthrough complete'}</span><button id="guide-next" ${simPaused||busy||playing||guideBusy?'disabled':''}>${guideStep<g.steps.length?g.steps[guideStep][0]:'Restart walkthrough'}</button></div>`;
+  $('guide-next').onclick=advanceGuide;
+}
+async function advanceGuide(){
     if(simPaused||busy||playing||guideBusy)return;
+    const g=guides[guideKey];
     if(guideStep>=g.steps.length)guideStep=0;
     guideBusy=true;controls();renderGuide();
-    try{if(await g.steps[guideStep][1]()!==false)guideStep++;}finally{guideBusy=false;render();}
-  };
+    try{
+      if(await g.steps[guideStep][1]()!==false){
+        guideStep++;
+        if(guideStep===1)$('sim-table-start').scrollIntoView({block:'start',behavior:'instant'});
+      }
+    }finally{guideBusy=false;render();}
 }
 $('name-editor').innerHTML=names.map((n,i)=>`<label>Seat ${i+1}<input data-name="${i}" value="${safe(n)}" maxlength="20" aria-label="Seat ${i+1} name"></label>`).join('');
 document.querySelectorAll('[data-name]').forEach(el=>el.onchange=()=>{names[Number(el.dataset.name)]=el.value.trim().slice(0,20)||('Player '+(Number(el.dataset.name)+1));el.value=names[Number(el.dataset.name)];render();});
@@ -384,7 +413,8 @@ $('deal-only').onchange=$('betting-mode').onchange=()=>{
 };
 $('next').onclick=()=>{invalidateGuide();return oneCard();};
 $('play').onclick=play;
-$('sim-deal').onclick=play;
+$('sim-deal').onclick=()=>guiding()?advanceGuide():play();
+$('guide-exit').onclick=()=>{invalidateGuide();render();};
 for(const [id,count] of [['once',1],['twice',2],['thrice',3]])$(id).onclick=()=>{invalidateGuide();selectRuns(count);};
 $('shuffle').onclick=()=>replaceSimulation(shuffleNew);
 $('replay').onclick=()=>replaceSimulation(async()=>{invalidateGuide();reset(state.players,state.deck,'Same deck prepared. Choose Deal Hole Cards to replay.');await prepareSimulation();});

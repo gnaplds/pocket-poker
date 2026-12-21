@@ -1,7 +1,7 @@
 const Preferences=(()=>{
  const key='pocket-poker-preferences-v1';
- const choices={sound:[true,false],volume:Array.from({length:101},(_,i)=>i),positions:[true,false],quoteChips:[true,false],dark:[true,false],tens:['10','T'],suitColors:['four','two'],motion:['device','reduced'],speed:[.5,1,2,4],reveal:['hold','tap'],guidance:[true,false]};
- const values={sound:false,volume:65,positions:true,quoteChips:false,dark:false,tens:'10',suitColors:'four',motion:'device',speed:1,reveal:'hold',guidance:true};
+ const choices={sound:[true,false],volume:Array.from({length:101},(_,i)=>i),buttonSound:['card','chip','table'],positions:[true,false],quoteChips:[true,false],dark:[true,false],tens:['10','T'],suitColors:['four','two'],motion:['device','reduced'],speed:[.5,1,2,4],reveal:['hold','tap'],guidance:[true,false]};
+ const values={sound:true,volume:100,buttonSound:'card',positions:true,quoteChips:false,dark:false,tens:'10',suitColors:'four',motion:'device',speed:1,reveal:'hold',guidance:true};
  let error='',listeners=[];
  try{const saved=JSON.parse(localStorage.getItem(key)||'{}');for(const name of Object.keys(values))if(choices[name].includes(saved?.[name]))values[name]=saved[name];}catch{error='Preferences could not be loaded. Defaults are in use.';}
  const applyDisplay=()=>{document.documentElement.dataset.theme=values.dark?'dark':'light';document.documentElement.dataset.positions=String(values.positions);document.documentElement.dataset.suitColors=values.suitColors;};

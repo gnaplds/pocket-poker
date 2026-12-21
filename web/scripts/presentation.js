@@ -1,6 +1,6 @@
 // Shared presentation only; no local or online game controller.
 const safe=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const chipCount=n=>n+(n===1?' chip':' chips');
+const chipCount=(n,label=n)=>label+(n===1?' chip':' chips');
 const chipLabel=amount=>Preferences.get().quoteChips?`'${amount}'`:String(amount);
 function turnContext(history,stage,nameAt,legal){
   const actions=(history||[]).filter(e=>e.stage===stage);
@@ -176,15 +176,20 @@ function potLabel(pot,awards){
 function boardSummary(shares,nameAt){
   const paid=shares?.filter(s=>s&&s.amount!==0);
   if(!paid?.length)return '';
-  const names=[...new Set(paid.flatMap(s=>s.winners))].map(nameAt);
+  const winners=[...new Set(paid.flatMap(s=>s.winners))];
+  const names=winners.map(nameAt);
   const amount=paid.reduce((sum,s)=>sum+(s.amount||0),0);
-  return names.join(' & ')+(amount?' · '+chipLabel(amount):'');
+  const chips=amount?' · '+chipLabel(amount):'';
+  const seats=winners.map(i=>i+1);
+  const compact=winners.length>1?'Seats '+seats.join(', '):
+    names[0].length>7?'Seat '+seats[0]:names[0];
+  return {brief:compact+chips,label:winners.map(i=>'Seat '+(i+1)+' · '+nameAt(i)).join(' & ')+chips};
 }
 function boardLine(prefix,index,board,shared,hidden,summary,verdict){
   const key=prefix+'-board-',label='ABC'[index],cardPrefix=prefix==='mp'?'mp-board-':'board-';
-  const brief=summary?`<b class="board-brief">${safe(summary)}</b>`:'';
+  const brief=summary?`<b class="board-brief">${safe(summary.brief)}</b>`:'';
   const cells=Array.from({length:5},(_,i)=>card(board[i],i<shared?'shared':'',cardPrefix+index+'-'+i)).join('');
-  return `<div class="board-line"><button class="board-name board-toggle" data-board-toggle="${index}" aria-label="Board ${label}${summary?', '+safe(summary):''}" aria-expanded="${!hidden}" aria-controls="${key}cards-${index} ${key}result-${index}">${label}<span aria-hidden="true"></span>${brief}</button><div id="${key}cards-${index}" class="board-cards" ${hidden?'hidden':''}>${cells}</div></div><div id="${key}result-${index}" ${hidden?'hidden':''}>${verdict}</div>`;
+  return `<div class="board-line"><button class="board-name board-toggle" data-board-toggle="${index}" aria-label="Board ${label}${summary?', '+safe(summary.label):''}" aria-expanded="${!hidden}" aria-controls="${key}cards-${index} ${key}result-${index}">${label}<span aria-hidden="true"></span>${brief}</button><div id="${key}cards-${index}" class="board-cards" ${hidden?'hidden':''}>${cells}</div></div><div id="${key}result-${index}" ${hidden?'hidden':''}>${verdict}</div>`;
 }
 function wireBoardLines(container,prefix,disclosure){
   container.querySelectorAll('[data-board-toggle]').forEach(el=>el.onclick=()=>{

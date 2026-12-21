@@ -23,6 +23,7 @@ function page(saved=null,workerAvailable=true,saveFails=false,initialPath='/',pr
     }
     get innerHTML(){return this.markup||'';}
     get firstElementChild(){const el=new Element();el.markup=this.markup;return el;}
+    addEventListener(event,listener){this["on"+event]=listener;}
     setAttribute(){}
     querySelectorAll(selector){const key=selector.match(/^\[data-([\w-]+)\]$/)?.[1];return key?(this.children||[]).filter(el=>key in el.dataset):[];}
     querySelector(){return null;}
@@ -407,7 +408,7 @@ test('Equity confirms player removal and clearing a card invalidates completed p
  w.onmessage({data:{id:w.request.id,result:{exact:false,done:true,completed:20000,total:20000,players:[{equity:.8,win:.8,tie:0},{equity:.2,win:.2,tie:0}]}}});
  assert.match(ids.get('eq-result-0').innerHTML,/80.0%/);
  app.querySelectorAll('[data-eq-slot]').find(e=>e.dataset.eqSlot==='p:0:0').onclick();ids.get('eq-picker-clear').onclick();
- assert.doesNotMatch(ids.get('eq-result-0').innerHTML,/80.0%/);assert.match(ids.get('eq-status').innerHTML,/Choose two cards/);
+ assert.doesNotMatch(ids.get('eq-result-0').innerHTML,/80.0%/);assert.match(ids.get('eq-status').innerHTML,/1 card left · P1, card 1/);
 });
 
 async function chooseFourSeats(ids){
@@ -1429,4 +1430,61 @@ test('ReviewRecap preserves seat order and separates returns and next-hand chang
  ids.get('settings-open').onclick();
  ids.get('settings-content').querySelectorAll('[data-add-chips]')[0].onclick();ids.get('action-confirm').onclick();
  assert.match(recap(),/Alex 31 −12 .*Alex.*\+20 chips next hand/);
+});
+
+test('Long winner names keep seat identity on collapsed boards and full names in accessible labels',async()=>{
+ const s=JSON.parse(savedFlop('tap',true,'allin'));s.names=['Alexandra Montgomery','Alexandra Montero'];
+ const {ids}=page(JSON.stringify(s),true,false,'/play'),app=ids.get('pocket-app');
+ const command=type=>app.querySelectorAll('[data-command]').find(e=>e.dataset.command===type).onclick();
+ for(let i=0;i<2;i++){command('ready');app.querySelectorAll('[data-vote]').find(e=>e.dataset.vote==='3').onclick();}
+ for(let i=0;i<6;i++){command('continue');await new Promise(setImmediate);}
+ const summaries=[...app.innerHTML.matchAll(/class="board-brief">([^<]+)/g)].map(m=>m[1]);
+ assert.equal(summaries.length,3);
+ for(const brief of summaries)assert.match(brief,/^Seat [12]/);
+ assert.match(app.innerHTML,/aria-label="Board A, [^"]*Alexandra Mon/);
+});
+
+test('A Simulation fold win explains the result without forecasting another street or counting boards',async()=>{
+ for(const flop of [false,true]){
+   const {ids}=page(null,true,false,'/simulation');
+   await ids.get('sim-deal').onclick();
+   if(flop){
+     for(let i=0;i<2;i++){ids.get('call-check').onclick();ids.get('sim-confirm-yes').onclick();}
+     await ids.get('sim-deal').onclick();
+   }
+   ids.get('fold').onclick();ids.get('sim-confirm-yes').onclick();ids.get('sim-winner-close').onclick();
+   const result=ids.get('results').innerHTML;
+   assert.match(result,/Pot breakdown/);
+   assert.doesNotMatch(result,/Best five cards appear/);
+   assert.match(ids.get('sim-equity-status').innerHTML,/Everyone else folded. No showdown/);
+   assert.doesNotMatch(ids.get('sim-equity-status').innerHTML,/Exact/);
+ }
+});
+
+test('A restored new-game draft is identified separately from a saved game',()=>{
+ const tab=setupTab(),save=savedFlop(),open=()=>page(save,true,false,'/new-game',null,tab);
+ const first=open().ids;
+ assert.doesNotMatch(first.get('pocket-app').innerHTML,/Setup restored/);
+ first.get('mp-reveal').value='hold';first.get('mp-guidance').value='on';
+ first.get('mp-name-0').value='Anya';first.get('setup-names').oninput();
+ const restored=open(),ids=restored.ids;
+ assert.match(ids.get('pocket-app').innerHTML,/Setup restored/);
+ ids.get('reset-setup').onclick();ids.get('reset-confirm').onclick();
+ assert.doesNotMatch(ids.get('pocket-app').innerHTML,/Setup restored/);
+ assert.equal(restored.saved,save);
+});
+
+test('Simulation confirms a call with the correct chip unit and number preference',async()=>{
+ for(const quoteChips of [false,true]){
+   const {ids}=page(null,true,false,'/simulation',JSON.stringify({quoteChips}));
+   await ids.get('sim-deal').onclick();
+   ids.get('call-check').onclick();
+   const call=quoteChips?"Call '1' chip":"Call 1 chip";
+   assert.equal(ids.get('sim-confirm-yes').textContent,call);
+   assert.ok(ids.get('sim-confirm-text').textContent.includes(call+'.'));
+   ids.get('sim-confirm-no').onclick();
+   ids.get('raise-to').value='20';ids.get('raise-to').oninput();ids.get('raise').onclick();ids.get('sim-confirm-yes').onclick();
+   ids.get('call-check').onclick();
+   assert.equal(ids.get('sim-confirm-yes').textContent,quoteChips?"Go all-in · '18' chips":"Go all-in · 18 chips");
+ }
 });

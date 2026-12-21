@@ -420,10 +420,10 @@ test('ShuffleIdentity keeps original player numbers for matching names through r
  }
 });
 
-async function headsUpTurn(t,height=568){
+async function headsUpTurn(t,height=568,seed=42){
  const p=await screen(t,'/new-game',320,height);
  await p.selectOption('#mp-count','2');
- await p.evaluate(()=>{let n=42;crypto.getRandomValues=arr=>arr.fill(n=n*16807%2147483647);});
+ await p.evaluate(n=>{crypto.getRandomValues=arr=>arr.fill(n=n*16807%2147483647);},seed);
  await p.click('.setup-start button');
  while(!await p.locator('#peek-button').count()){
    await p.click('[data-command=continue],[data-command=ready]');
@@ -589,27 +589,39 @@ async function soundSettings(p) {
  await p.click('#tab-play');
 }
 
-test('GameSound starts silent, previews Crisp at the selected volume and remembers settings',async t=>{
+test('GameSound starts at 100% and keeps a chosen level across mute and reload',async t=>{
  const p=await screen(t,'/',320,568);
- await soundSettings(p);
- const sound=p.locator('#setting-sound'), volume=p.locator('#setting-volume');
- await sound.waitFor();
- assert.equal(await sound.isChecked(),false);
- assert.equal(await volume.isDisabled(),true);
- const response=p.waitForResponse(r=>r.url().includes('/sounds/'));
- await sound.check();
- assert.equal(await volume.inputValue(),'65');
- await volume.press('Home');await volume.press('ArrowRight');
- assert.equal(await p.textContent('#setting-volume-value'),'1%');
- await volume.press('End');
- await p.click('#sound-preview');
- assert.equal((await response).headers()['content-type'],'audio/wav');
+ await p.addInitScript(()=>{
+   const connect=GainNode.prototype.connect;
+   GainNode.prototype.connect=function(target){
+     if(target instanceof AudioDestinationNode)window.outputLevel=this.gain;
+     return connect.apply(this,arguments);
+   };
+ });
  await p.reload();
+ const response=p.waitForResponse(r=>r.url().includes('/sounds/'));
  await soundSettings(p);
+ const sound=p.locator('#setting-sound'),volume=p.getByRole('slider',{name:'Volume',exact:true});
  assert.equal(await sound.isChecked(),true);
+ assert.equal(await volume.count(),1);
  assert.equal(await volume.inputValue(),'100');
- await sound.uncheck();
+ assert.equal((await response).headers()['content-type'],'audio/wav');
+ assert.equal(await p.evaluate(()=>window.outputLevel.value),1);
+ await volume.press('Home');
  assert.equal(await p.locator('#sound-preview').isDisabled(),true);
+ await volume.press('PageUp');
+ assert.equal(await p.textContent('#setting-volume-value'),'10%');
+ await p.waitForFunction(()=>Math.abs(window.outputLevel.value-.1)<.001);
+ await sound.uncheck();
+ await p.reload();await soundSettings(p);
+ assert.equal(await sound.isChecked(),false);
+ assert.match(await p.locator('label[for=setting-sound]').innerText(),/Muted/);
+ assert.equal(await p.locator('#sound-preview').isDisabled(),true);
+ await sound.check();
+ assert.equal(await volume.inputValue(),'10');
+ await p.waitForFunction(()=>Math.abs(window.outputLevel.value-.1)<.001);
+ await volume.press('End');await p.reload();await soundSettings(p);
+ assert.equal(await volume.inputValue(),'100');
  assert.equal(await p.evaluate(()=>document.body.scrollWidth),320);
 });
 
@@ -628,12 +640,37 @@ async function listen(p){
  await p.reload();
  await soundSettings(p);
  await p.check('#setting-sound');
+ // Isolate the preview at click time, after any cold-start Settings taps.
+ await p.locator('#sound-preview').evaluate(button=>button.addEventListener('click',()=>{
+   window.played.length=0;
+ },{capture:true,once:true}));
  await p.click('#sound-preview');
  await p.waitForFunction(()=>window.played.length>=3);
  assert.deepEqual(await p.evaluate(()=>window.played.splice(0)),[0,1210,7030]);
  await p.click('#settings-close');
+ assert.deepEqual(await p.evaluate(()=>window.played.splice(0)),[4520]);
  return ()=>p.evaluate(()=>window.played.splice(0));
 }
+
+test('Button sounds can be auditioned, persist for navigation, and respect mute',async t=>{
+ const p=await screen(t,'/');
+ const heard=await listen(p);
+ await soundSettings(p);
+ assert.deepEqual(await heard(),[4520,4520]);
+ for(const [style,offset] of [['table',6744],['card',4520],['chip',7281]]){
+   await p.click('#setting-buttonSound input[value='+style+']');
+   assert.deepEqual(await heard(),[offset]);
+ }
+ await p.reload();
+ await p.click('[data-nav=modes]');
+ await p.waitForFunction(()=>window.played.length);
+ assert.deepEqual(await heard(),[7281]);
+ await soundSettings(p);
+ assert.equal(await p.isChecked('#setting-buttonSound input[value=chip]'),true);
+ await heard();await p.uncheck('#setting-sound');
+ await p.click('#settings-close');await p.click('[data-nav=home]');
+ assert.deepEqual(await heard(),[]);
+});
 
 test('GameSound plays only confirmed actions and one public reveal, with no Peek, vote or restored audio',async t=>{
  const p=await screen(t,'/new-game',360,740);
@@ -641,13 +678,14 @@ test('GameSound plays only confirmed actions and one public reveal, with no Peek
  await p.selectOption('#mp-count','2');await p.click('.setup-start button');
  await p.click('[data-command=ready]');
  assert.deepEqual(await heard(),[1210,1670,2130,2590]);
- await p.press('#peek-button','Space');
- await p.click('[data-bet=fold]');await p.click('#action-cancel');
+ await p.press('#peek-button','Space');await p.click('#details-toggle');
  assert.deepEqual(await heard(),[]);
+ await p.click('[data-bet=fold]');await p.click('#action-cancel');
+ assert.deepEqual(await heard(),[4520]);
  await p.press('#mp-amount','End');await p.click('#raise-action');await p.click('#action-confirm');
- assert.deepEqual(await heard(),[8010]);
+ assert.deepEqual(await heard(),[4520,8010]);
  await p.click('[data-command=ready]');await p.click('[data-bet=call]');await p.click('#action-confirm');
- assert.deepEqual(await heard(),[8010,8760]);
+ assert.deepEqual(await heard(),[4520,8010,8760]);
  await p.click('[data-command=ready]');await p.click('[data-vote="1"]');
  assert.deepEqual(await heard(),[]);
  for(let i=0;i<3;i++)await p.click('[data-command=continue]');
@@ -666,9 +704,9 @@ test('GameSound uses recorded cards in Simulation and skips chip payouts in deal
  await p.waitForSelector('#fold');
  assert.deepEqual(await heard(),[1210,1670,2130,2590,3050,3510,1210,1670]);
  await p.click('#fold');await p.click('#sim-confirm-no');
- assert.deepEqual(await heard(),[]);
+ assert.deepEqual(await heard(),[4520]);
  await p.click('#fold');await p.click('#sim-confirm-yes');
- assert.deepEqual(await heard(),[6260]);
+ assert.deepEqual(await heard(),[4520,6260]);
  await p.click('label:has(#deal-only)');await p.click('#sim-confirm-yes');
  for(let i=0;i<4;i++)await p.click('#sim-deal');
  await p.waitForSelector('#sim-winner[open]');
@@ -695,7 +733,7 @@ test('GameSound plays the real shuffle, varied slides and chips only for a fold 
  assert.deepEqual(await heard(),[0,1210,1670,2130,2590]);
  await p.click('[data-command=ready]');await p.click('[data-bet=fold]');
  await p.click('#action-confirm');
- assert.deepEqual(await heard(),[6260,9260]);
+ assert.deepEqual(await heard(),[4520,6260,9260]);
 });
 
 test('GameSound plays a single reveal and win after manual Showdown and keeps a checked street quiet until confirmed',async t=>{
@@ -710,7 +748,7 @@ test('GameSound plays a single reveal and win after manual Showdown and keeps a 
      await p.click('#action-confirm');
    }
  }
- assert.deepEqual(await heard(),[1210,1670,2130,2590,7030,6720,6260,3970,4420,4870,6720,6720,6260,5320,6720,6720,6260,5770,6720,6720]);
+ assert.deepEqual(await heard(),[1210,1670,2130,2590,4520,7030,4520,6720,6260,3970,4420,4870,4520,6720,4520,6720,6260,5320,4520,6720,4520,6720,6260,5770,4520,6720,4520,6720]);
  await p.click('[data-command=showdown]');
  assert.deepEqual(await heard(),[8760,10080]);
 });
@@ -739,9 +777,11 @@ test('GameSound loads on demand and turning it off stops the entire preview',asy
      this.addEventListener('ended',()=>window.liveSources.delete(this));
    };
  });
- await p.reload();await p.click('.setup-start button');await p.click('[data-command=ready]');
- await soundSettings(p);
+ await p.reload();
  assert.equal(requests.length,0);
+ await p.click('.setup-start button');await p.click('[data-command=ready]');
+ assert.equal(requests.length,1);
+ await soundSettings(p);
  await p.check('#setting-sound');await p.click('#sound-preview');
  await p.waitForFunction(()=>window.liveSources.size===3);
  await p.uncheck('#setting-sound');
@@ -949,4 +989,341 @@ test('Shuffle matches the recorded riffle, catches up late audio and squares the
  await p.click('.fx-shuffle button');
  assert.equal(await p.locator('.fx-shuffle').count(),0);
  await p.waitForSelector('#sim-pause:visible');
+});
+
+test('Review01 Ready requires a fresh activation for private cards',async t=>{
+ for(const mode of ['hold','tap']){
+   const p=await screen(t,'/new-game',390,844);
+   await p.click('#setup-options summary');await p.selectOption('#mp-reveal',mode);
+   await p.click('.setup-start button');await p.focus('[data-command=ready]');
+   await p.keyboard.down('Enter');await p.waitForSelector('#peek-button');
+   const faces=p.locator('#private-cards [data-suit]');
+   await p.keyboard.down('Enter');assert.equal(await faces.count(),0);
+   await p.keyboard.up('Enter');assert.equal(await faces.count(),0);
+   await p.focus('#peek-button');await p.keyboard.down('Enter');
+   assert.equal(await faces.count(),2);await p.keyboard.up('Enter');
+
+ }
+});
+
+test('Review02 Walkthroughs offer one next step at the table',async t=>{
+ for(const [example,count] of [['normal',5],['twice',8]]){
+   const p=await screen(t,'/simulation',390,844);
+   await p.click('#study-tools summary');await p.click('[data-guide='+example+']');
+   await p.click('#guide-next');
+   assert.equal(await p.getByRole('button',{name:/^Deal hole cards$/i}).count(),1);
+   for(let step=2;step<=count;step++){
+     const progress=p.getByText('Step '+step+' of '+count,{exact:true});
+     await progress.waitFor();assert.ok((await progress.boundingBox()).y<844);
+     await p.click('#sim-deal');
+   }
+   await p.waitForSelector('#sim-winner[open]');
+   await p.click('#sim-winner-close');
+   assert.ok(await p.getByText('Walkthrough complete',{exact:true}).isVisible());
+ }
+});
+
+test('Review03 Simulation keeps the chosen payment for the same decision only',async t=>{
+ const p=await screen(t,'/simulation',390,844);
+ await p.click('#sim-deal');await p.press('#raise-to','End');
+ await p.click('#simulation-settings');await p.click('#tab-play');
+ await p.press('#setting-speed','End');await p.click('#settings-close');
+ assert.match(await p.innerText('#raise'),/All-in 19/);
+ await p.press('#raise-to','ArrowLeft');
+ await p.click('#simulation-menu');await p.click('[data-nav=simulation]');
+ assert.match(await p.innerText('#sim-raise-selection'),/Pay 18 chips/);
+ await p.click('#call-check');await p.click('#sim-confirm-yes');
+ assert.match(await p.innerText('#raise'),/Raise to 4/);
+});
+
+test('Review04 Restoring a seat remembers its name without restoring discarded cards',async t=>{
+ const p=await screen(t,'/equity');
+ await p.click('#eq-more');await p.fill('#eq-name-2','Lou');
+ const card='[data-eq-slot="p:2:0"]';
+ for(const entered of [false,true]){
+   if(entered){await p.click(card);await p.click('[data-eq-card="Ac"]');await p.click('#eq-picker-close');}
+   await p.click('#eq-less');
+   if(entered)await p.click('#eq-remove-confirm');
+   await p.click('#eq-more');
+   assert.equal(await p.inputValue('#eq-name-2'),'Lou');
+   assert.match(await p.getAttribute(card,'aria-label'),/Choose card/);
+ }
+});
+
+test('Review05 Opening a private hand keeps the betting targets steady',async t=>{
+ const p=await headsUpTurn(t);
+ for(const action of ['call','check']){
+   await p.click('[data-bet='+action+']');await p.click('#action-confirm');
+   if(action==='check')await p.click('[data-command=continue]');
+   await p.click('[data-command=ready]');
+ }
+ await p.click('#details-toggle');
+ for(const [width,height] of [[320,568],[375,667]]){
+   await p.setViewportSize({width,height});
+   const top=async()=> (await p.locator('[data-bet=check]').boundingBox()).y;
+   await p.focus('#peek-button');const before=await top();
+   await p.keyboard.down('Space');assert.ok(await p.isVisible('#private-guidance h3'));
+   assert.equal(await top(),before);
+   await p.keyboard.up('Space');assert.equal(await top(),before);
+   assert.equal(await p.textContent('#private-guidance'),'');
+   await p.keyboard.down('Space');
+   await p.locator('#turn-surface').evaluate(el=>el.scrollTop=160);
+   const scrolled=await top();
+   await p.keyboard.up('Space');
+   assert.equal(await top(),scrolled);
+   assert.equal(await p.textContent('#private-guidance'),'');
+   await p.locator('#turn-surface').evaluate(el=>el.scrollTop=0);
+ }
+});
+
+test('Review06 A single-board result fits with its explanation and both actions',async t=>{
+ const p=await headsUpTurn(t);
+ await p.press('#mp-amount','End');await p.click('#raise-action');await p.click('#action-confirm');
+ await p.click('[data-command=ready]');await p.click('[data-bet=call]');await p.click('#action-confirm');
+ await p.click('[data-command=ready]');await p.click('[data-vote="1"]');
+ for(let i=0;i<3;i++)await p.click('[data-command=continue]');
+ await p.waitForSelector('#winner-popup[open]');
+ assert.ok(await p.locator('#winner-summary').evaluate(el=>el.scrollHeight===el.clientHeight));
+ const review=await p.locator('#winner-review').boundingBox();
+ assert.ok(review.y+review.height<=568);
+});
+
+test('Review07 Tab keeps setup privacy controls above Start game',async t=>{
+ const p=await screen(t,'/new-game',375,667);
+ for(const count of [2,10]){
+   await p.selectOption('#mp-count',String(count));
+   await p.focus('[data-drag-seat="'+(count-1)+'"]');
+   await p.keyboard.press('Tab');
+   for(const selector of ['#setup-options summary','#mp-reveal','#mp-guidance']){
+     const rect=await p.locator(selector).boundingBox();
+     assert.ok(rect.y>=0&&rect.y+rect.height<=(await p.locator('.setup-start').boundingBox()).y,selector);
+     if(selector.endsWith('summary'))await p.keyboard.press('Enter');
+     await p.keyboard.press('Tab');
+   }
+   await p.click('#setup-options summary');
+ }
+});
+
+test('Review08 Typing replaces only generated names after a move',async t=>{
+ const p=await screen(t,'/new-game',390,844);
+ await p.press('[data-drag-seat="0"]','End');
+ const first=p.locator('#mp-name-0');
+ await first.click();await p.keyboard.type('Jo');assert.equal(await first.inputValue(),'Jo');
+ await p.locator('[data-drag-seat="1"]').dragTo(p.locator('[data-drag-seat="0"]'),{steps:8});
+ await p.reload();await first.click();await p.keyboard.type('Kai');assert.equal(await first.inputValue(),'Kai');
+ await p.focus('#mp-name-1');await p.keyboard.press('End');await p.keyboard.type('e');
+ assert.equal(await p.inputValue('#mp-name-1'),'Joe');
+});
+
+test('Review10 First lesson shows both jacks alongside the Check decision',async t=>{
+ const p=await screen(t,'/tutorial',320,568);
+ await p.click('[data-lesson=first]');await p.click('[data-command=ready]');
+ await p.click('#peek-button');await p.click('#tutorial-next');
+ await p.click('[data-bet=call]');await p.click('#action-confirm');
+ for(const selector of ['#lesson-copy [data-suit=h]','#lesson-copy [data-suit=c]','[data-bet=check]']){
+   const el=p.locator(selector);assert.ok(await el.isVisible(),selector);
+   if(selector.includes('suit'))assert.match(await el.innerText(),/J/);
+   const r=await el.boundingBox();assert.ok(r.y>=0&&r.y+r.height<=568,JSON.stringify(r));
+ }
+});
+
+async function finishRunsLesson(p,count){
+ await p.click('[data-lesson=runs]');
+ await p.click('[data-vote="'+count+'"]');
+ await p.click('#tutorial-next');await p.waitForSelector('#tutorial-all');
+}
+test('Review11 Each practice run shows both starting hands and why chips moved',async t=>{
+ const p=await screen(t,'/tutorial',320,568);
+ for(const count of [1,2,3]){
+   await finishRunsLesson(p,count);
+   assert.equal(await p.locator('#tutorial-board .card[data-suit]').count(),5*count+4);
+   const awards=await p.locator('#tutorial-board .lesson-pay').allInnerTexts();
+   assert.match(awards[0],/You.*aces/i);
+   if(count>1)assert.match(awards[1],/Lee.*kings/i);
+   if(count===3)assert.match(awards[2],/You.*aces/i);
+   await p.click('#tutorial-all');
+ }
+});
+
+test('Review12 All lessons returns to the visible completed lesson',async t=>{
+ const p=await screen(t,'/tutorial',320,568);
+ await finishRunsLesson(p,3);await p.click('#tutorial-all');
+ const row=p.locator('[data-lesson=runs]:focus');
+ await row.waitFor();
+ const r=await row.boundingBox();assert.ok(r.y>=0&&r.y+r.height<=568,JSON.stringify(r));
+ assert.match(await row.textContent(),/Completed/);
+});
+
+test('Review13 Play settings show speed first and reveal audio controls on demand',async t=>{
+ const p=await screen(t,'/',390,844);
+ await soundSettings(p);
+ for(const [enabled,height] of [[true,844],[false,844],[true,920]]){
+   await p.setViewportSize({width:390,height});
+   await p.setChecked('#setting-sound',enabled);
+   assert.equal(await p.isVisible('#setting-buttonSound'),enabled);
+   const speed=await p.locator('#settings-play .range-labels').boundingBox();
+   const panel=await p.locator('#settings-play').boundingBox();
+   assert.ok(speed.y+speed.height<=panel.y+panel.height);
+ }
+ await p.setViewportSize({width:320,height:568});
+ await p.check('#setting-sound');
+ assert.ok(await p.isVisible('#setting-buttonSound'));
+ for(const label of await p.locator('#setting-buttonSound label span').all()){
+   assert.equal(await label.evaluate(el=>el.getBoundingClientRect().height<=parseFloat(getComputedStyle(el).lineHeight)+1),true,await label.innerText());
+ }
+ await p.press('#setting-speed','End');
+ assert.match(await p.innerText('#setting-speed-value'),/4×/);
+ assert.ok((await p.locator('#settings-close').boundingBox()).y>=0);
+});
+
+test('Review14 The missing-card shortcut opens the right slot and completes equity',async t=>{
+ const p=await screen(t,'/equity',320,568);
+ await p.selectOption('#eq-count','4');await p.click('[data-eq-stage="3"]');
+ for(const [slot,cards] of [['b:0',['2s','3s','4s']],['p:0:0',['Ac','Ad']],['p:1:0',['Kd']],['p:2:0',['Qc','Qd']],['p:3:0',['Jc','Jd']]]){
+   await p.click('[data-eq-slot="'+slot+'"]');
+   for(const c of cards)await p.click('[data-eq-card="'+c+'"]');
+   if(cards.length===1)await p.click('#eq-picker-close');
+ }
+ const missing=p.getByRole('button',{name:/1 card left.*P2.*card 2/});
+ assert.ok(await missing.isVisible());await missing.click();
+ assert.match(await p.innerText('#eq-picker-title'),/Player 2.*card 2/is);
+ assert.ok(await p.isDisabled('[data-eq-card="Ad"]'));
+ await p.click('[data-eq-card="Kc"]');await p.getByText(/Exact · 820 boards/).waitFor();
+ const result=await p.locator('#eq-result-1').boundingBox();
+ const sticky=await p.locator('.eq-board').boundingBox();
+ assert.ok(result.y>=sticky.y+sticky.height&&result.y+result.height<=568,JSON.stringify({result,sticky}));
+});
+
+test('Review16 Landscape Simulation keeps Raise and payment in view together',async t=>{
+ const p=await screen(t,'/simulation',740,360);
+ await p.click('#sim-deal');await p.waitForSelector('#raise');
+ for(const id of ['raise','sim-raise-selection','call-check','fold','raise-to']){
+   const r=await p.locator('#'+id).boundingBox();
+   assert.ok(r.y>=0&&r.y+r.height<=360,id+' '+JSON.stringify(r));
+   if(id!=='sim-raise-selection')assert.ok(r.height>=44);
+ }
+});
+
+test('Review09 A collapsed board can show all ten tied seats without clipping',async t=>{
+ const p=await screen(t,'/simulation',320,568);
+ await p.click('label:has(#deal-only)');
+ // Leave the ordered deck intact. Board A is sevens full of eights for every seat.
+ await p.evaluate(()=>{let i=51;crypto.getRandomValues=a=>a.fill(i--);});
+ await p.selectOption('#player-count','10');await p.click('#sim-deal');
+ await p.click('#twice');
+ for(let i=0;i<4;i++)await p.click('#sim-deal');
+ const brief=p.locator('#boards .board-brief').first();
+ await brief.waitFor();
+ assert.match(await brief.innerText(),/10/);
+ assert.ok(await brief.evaluate(el=>el.scrollWidth<=el.clientWidth&&el.getBoundingClientRect().right<=innerWidth));
+});
+
+test('Review15 Fold wins open the result dialog before review, preflop and on the flop',async t=>{
+ const p=await screen(t,'/simulation',390,844);
+ const errors=[];p.on('pageerror',e=>errors.push(e.message));
+ for(const flop of [false,true]){
+   await p.click('#sim-deal');
+   if(flop){
+     for(let i=0;i<2;i++){await p.click('#call-check');await p.click('#sim-confirm-yes');}
+     await p.click('#sim-deal');
+   }
+   await p.click('#fold');await p.click('#sim-confirm-yes');
+   assert.deepEqual(errors,[]);
+   await p.waitForSelector('#sim-winner[open]');await p.click('#sim-winner-close');
+   assert.match(await p.innerText('#sim-equity-status'),/Everyone else folded. No showdown/);
+   await p.click('#sim-fresh');
+ }
+});
+
+test('Review02b Wrong moment resumes an interrupted burn without skipping the first flop card',async t=>{
+ const p=await screen(t,'/simulation',390,844);
+ await p.click('#study-tools summary');await p.click('[data-guide=boundary]');
+ await p.click('#guide-next');await p.click('#sim-deal');
+ await p.emulateMedia({reducedMotion:'no-preference'});await p.click('#sim-deal');
+ await p.waitForSelector('.ghost');await p.evaluate(()=>window.dispatchEvent(new Event('blur')));
+ await p.waitForSelector('.ghost',{state:'detached'});
+ await p.click('#sim-pause');
+ assert.match(await p.innerText('#guide-status'),/Step 3 of 10/);
+ await p.click('#sim-deal');await p.getByText('Step 4 of 10',{exact:true}).waitFor();
+ assert.equal(await p.textContent('#remaining'),'46');
+ assert.equal(await p.locator('#boards .card[data-suit]').count(),1);
+});
+
+test('Review14b Keyboard navigation keeps equity fields below the sticky board',async t=>{
+ const p=await screen(t,'/equity',320,568);
+ await p.selectOption('#eq-count','10');await p.click('[data-eq-stage="3"]');
+ await p.click('[data-eq-slot="b:0"]');
+ for(const c of ['2s','3s','4s'])await p.click('[data-eq-card="'+c+'"]');
+ await p.focus('[data-eq-slot="p:9:1"]');
+ for(let i=0;i<12;i++){
+   await p.keyboard.press('Shift+Tab');
+   const field=await p.locator(':focus').boundingBox(),board=await p.locator('.eq-board').boundingBox();
+   assert.ok(field.y>=board.y+board.height&&field.y+field.height<=568,JSON.stringify({field,board}));
+ }
+});
+
+test('Review17 Touching a handle without moving it does not create a draft',async t=>{
+ const p=await screen(t,'/new-game',320,568);
+ await p.click('[data-drag-seat="0"]');await p.reload();
+ assert.doesNotMatch(await p.innerText('#match-setup'),/Setup restored/);
+ await p.fill('#mp-name-0','Anya');await p.reload();
+ assert.match(await p.innerText('#match-setup'),/Setup restored/);
+});
+
+test('Hand details keeps a single label and groups the best five before the decision',async t=>{
+ const p=await headsUpTurn(t);
+ for(const action of ['call','check']){
+   await p.click('[data-bet='+action+']');await p.click('#action-confirm');
+   if(action==='check')await p.click('[data-command=continue]');
+   await p.click('[data-command=ready]');
+ }
+ const toggle=p.getByRole('button',{name:'Hand details',exact:true});
+ assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+ await toggle.press('Enter');
+ assert.equal(await p.getByRole('button',{expanded:true,name:'Hand details'}).count(),1);
+ await p.focus('#peek-button');await p.keyboard.down('Space');
+ const details=p.getByRole('region',{name:'Hand guidance'});
+ const rect=await details.boundingBox(), controls=await p.locator('[data-bet=fold]').boundingBox();
+ assert.ok(rect.y>=(await toggle.boundingBox()).y&&rect.y+rect.height<=controls.y);
+ assert.equal(await details.locator('.guide-cards').first().locator('.card').count(),5);
+ await p.keyboard.up('Space');
+ assert.equal(await details.count(),0);
+ await toggle.click();
+ assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+ assert.equal(await p.isVisible('#guidance-hint'),false);
+});
+
+test('Hold to peek lets one finger read a draw without clipping the best five',async t=>{
+ const p=await headsUpTurn(t,568,1);
+ for(const action of ['call','check']){
+   await p.click('[data-bet='+action+']');await p.click('#action-confirm');
+   if(action==='check')await p.click('[data-command=continue]');
+   await p.click('[data-command=ready]');
+ }
+ await p.click('#details-toggle');
+ for(const [width,height] of [[320,568],[390,844]]){
+   await p.setViewportSize({width,height});
+   const box=await p.locator('#peek-button').boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
+   await p.mouse.move(x,y);await p.mouse.down();
+   const guidance=p.getByRole('region',{name:'Hand guidance'});
+   const area=await guidance.boundingBox();
+   for(const row of await guidance.locator('.guide-cards').all()){
+     const cards=await row.locator('.card').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect()));
+     for(let i=1;i<cards.length;i++){
+       const gap=cards[i].left-cards[i-1].right;
+       assert.ok(gap>=6 && gap<=10,'Keep adjacent guidance cards grouped with distinct outlines, gap was '+gap+'px');
+     }
+   }
+   const within=async locator=>{
+     const rect=await locator.boundingBox();
+     assert.ok(rect.y>=area.y-1 && rect.y+rect.height<=Math.min(area.y+area.height,height)+1,JSON.stringify({rect,area}));
+   };
+   await within(guidance.getByText('High card',{exact:true}));
+   await within(guidance.getByText(/slide up.*draw/i));
+   await p.mouse.move(x,3,{steps:5});
+   await within(guidance.getByText('Open-ended straight draw'));
+   await within(guidance.getByText('Four or Nine completes a straight.'));
+   await p.mouse.up();
+   assert.equal(await guidance.count(),0);
+ }
 });

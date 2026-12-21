@@ -113,7 +113,7 @@ button:active:not(:disabled){filter:brightness(.94)}
 .private-turn .betting-actions button,.private-turn .raise-slider #raise-action{min-height:46px;height:46px;font-size:16px}
 .private-turn .raise-slider{margin-top:8px}.private-turn .raise-slider input{height:44px}
 .private-turn .range-labels{margin-top:-5px;margin-bottom:7px}.private-turn .raise-slider #raise-selection{min-height:18px;margin:5px 0 6px;font-size:11px}
-.private-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.game-active .private-heading h2{margin:0;overflow-wrap:anywhere;font-size:18px}.private-heading .details-toggle{flex-shrink:0;font-size:12px;min-height:44px;padding:8px;background:transparent}.private-turn #private-guidance:not([hidden]){max-height:190px;overflow:auto;overscroll-behavior:contain;margin-bottom:8px}.hand-guidance{margin:0;padding-top:10px}
+.private-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.game-active .private-heading h2{margin:0;overflow-wrap:anywhere;font-size:18px}.private-heading .details-toggle{flex-shrink:0;font-size:12px;min-height:44px;padding:8px;background:transparent}.hand-guidance{margin:0;padding-top:10px}
 .game-active .save-warning{order:5;flex-shrink:0;margin:0;padding:8px;font-size:12px;max-height:90px;overflow:auto}
 .game-screen:not(.game-active) .turn-box{border:0;background:transparent;padding:18px 0;margin:0}
 .player-result{border:0;border-top:1px solid var(--line);border-radius:0;padding:12px 0;margin:0}
@@ -406,7 +406,6 @@ html[data-theme] .mp-board .board-toggle:focus-visible{outline:2px solid #fffcef
 .game-active.turn-focused .peek-control{height:66px}
 .game-active.turn-focused .betting-actions button{min-width:0}
 .game-active.turn-focused .raise-slider[hidden]{display:none}
-.game-active.turn-focused #private-guidance:not([hidden]){max-height:none;overflow:visible;margin:8px 0}
 .turn-details{margin-top:12px}
 .private-turn{--turn-column-gap:10px}
 .turn-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--turn-column-gap,10px)}

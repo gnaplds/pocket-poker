@@ -31,11 +31,11 @@ Handoffs and private turns fill the screen. The board and pot stay above the act
 
 **View table** hides private cards and shows the seats, stacks, and betting history. **Return to your turn** returns to the same player with cards concealed. Browser Back from this table view returns to the turn first. Settings still contains Save & Leave.
 
-Expandable Hand details sits directly below the private cards and Peek button, before the betting controls. A short summary shows the latest actions this round. **Pay now** shows what you add, while **Raise to** shows your total for the round. If you need 10 to match and have only 6 left, **Call all-in 6** commits those 6. After a deal, the named Ready button appears directly below the board. Between players, pass the phone on the full-screen handoff. During a runout vote, **View hands** jumps to the other eligible hands. The lowest choice wins, so one vote for a single run ends voting.
+**Hand details** opens directly below the private cards and Peek button, above the betting controls. A short summary shows the latest actions this round. **Pay now** shows what you add, while **Raise to** shows your total for the round. If you need 10 to match and have only 6 left, **Call all-in 6** commits those 6. After a deal, the named Ready button appears directly below the board. Between players, pass the phone on the full-screen handoff. During a runout vote, **View hands** jumps to the other eligible hands. The lowest choice wins, so one vote for a single run ends voting.
 
 ### Private guidance
 
-Expand **Hand details**, then Peek. Guidance explains the best five cards and one-card straight/flush draws, using only your cards and the revealed board. It hides with private cards. Tap-to-reveal is available for longer reading. The game-wide setting controls new explanations at Peek and showdown.
+Expand **Hand details**, then hold **Peek**. Your hand, best five cards and any one-card straight or flush draws appear together. Slide the same finger up to read more, or hold Space on Peek and use the arrow keys. Release to hide the cards and guidance. For longer reading, choose **Tap to reveal** in **Settings → Play**. The game-wide setting controls new explanations at Peek and showdown.
 
 ### Run once, twice, or three times
 
@@ -49,13 +49,13 @@ Tap the Pocket Poker logo or choose **Settings → Save & Leave** to return home
 
 Choose **Study → Simulation**. Start with two players or add up to eight more. Every dealt hole card is visible; one observer controls all seats. Each New Deal starts independent 20-chip stacks with 1/2 blinds and a fixed starting dealer. Replay Same Deck restores the original deck order. Replacing an unfinished deal requires confirmation.
 
-Use **Deal Hole Cards**, then the street buttons. The community board aligns with the top of the screen before each street is dealt. In both play modes, the dealer lays out the flop face down from right to left, gathers it, turns it over and spreads it left to right. Use Next Card in Simulation to inspect one card at a time. Betting uses the same action confirmations and chip slider as Pass & Play, without handoffs. Choose **View table** to tuck the controls away and **Show actions** to return to the same bet size. Disable demo betting for deal-only study. **Study Tools** contains Next Card, Play/Pause, speed, deck/burn inspection, replay, and guided examples. At eligible pauses, choose **1 run**, **2 runs**, or **3 runs** directly.
+Use **Deal Hole Cards**, then the street buttons. The community board aligns with the top of the screen before each street is dealt. In both play modes, the dealer lays out the flop face down from right to left, gathers it, turns it over and spreads it left to right. Use Next Card in Simulation to inspect one card at a time. Betting uses the same action confirmations and chip slider as Pass & Play, without handoffs. Choose **View table** to tuck the controls away and **Show actions** to return to the same bet size. Disable demo betting for deal-only study. **Study tools** contains Next Card, Play/Pause, speed, deck and burn inspection, replay and guided examples. Load a walkthrough to follow each step at the table. **Exit walkthrough** returns you to the regular controls. At eligible pauses, choose **1 run**, **2 runs**, or **3 runs** directly.
 
 Seats show hand categories and equity bars; player details show Win/Tie and best-five cards. Equity excludes all dealt hole cards and burns, but ignores future shuffled deck order. A/B/C runouts have separate equity values. Results appear automatically when the hand is finished. Leaving the mode stops playback and unfinished calculations; completed state stays in memory until reload.
 
 ## Equity calculator
 
-Choose **Study → Equity calculator**. Choose 2–10 players and a stage. Tap the **+** in each empty card slot to fill two cards per player and the board. Preflop has no board, Flop has three cards, Turn has four and River has five. The picker disables used cards and advances within the current hand or board. **Last pick** shows the previous choice. **Clear card** applies only to the selected slot. Calculations start automatically when the inputs form a valid stage.
+Choose **Study → Equity calculator**. Choose 2–10 players and a stage. Tap the **+** in each empty card slot to fill two cards per player and the board. Preflop has no board, Flop has three cards, Turn has four and River has five. The picker disables used cards and advances within the current hand or board. Tap the remaining card count to open the next empty slot. **Last pick** shows the previous choice. **Clear card** applies only to the selected slot. Calculations start automatically when the inputs form a valid stage.
 
 The labels P1, P2 and so on match the seats in the card picker. Tap a name to edit it. **Hand details** appears once that player has two cards and the selected board is complete. It explains the starting hand before the flop, then highlights the best five cards and explains one-card straight or flush draws. On the river, it shows only the made hand. Guidance uses that player’s hole cards and the board. A draw does not guarantee an available card or a win. Details remain readable while equity calculates or is cancelled.
 
@@ -87,15 +87,17 @@ On Home, open the square gear beside **Study**. The gear is also available in se
 
 - **Table** opens first in Pass & Play. Use it to pause, resume or manage players. **Save & Leave** is available from every tab during a game.
 - **Display** controls dark mode, tens, suit colors, chip quotes and seat labels.
-- **Play** controls game sounds, volume, motion, dealing speed, card viewing and guidance. In Pass & Play, viewing and guidance apply to everyone in that game. Elsewhere, they set defaults for new games.
+- **Play** controls game sounds, volume, button sounds, motion, dealing speed, card viewing and guidance. In Pass & Play, viewing and guidance apply to everyone in that game. Elsewhere, they set defaults for new games.
 
 Changes apply immediately. A warning appears if they cannot be saved. Close, Escape, or browser Back within the app closes settings first. Private cards and guidance hide on opening; closing normally keeps the same turn and requires another Peek. If the app loses focus, the usual handoff and recovery rules apply. Settings is unavailable during dealing and while another dialog is open.
 
 ### Game sounds
 
-Under **Settings → Play → On this device**, turn on **Game sounds**. The volume starts at 65%. Tap **Test sound** to check it before passing the phone. Setting volume to zero silences the game. Switching sound off keeps your last volume for next time.
+Game sounds start on at 100% app volume. Use the **Volume** slider in **Settings → Play** to adjust the level. Switching **Game sounds** off preserves your last volume. The default button sound is **Card**. Tap **Card**, **Chip** or **Table** to hear and select a sound. Your browser remembers the choice. **Test deal** plays a shuffle, a card and a chip.
 
-Pass & Play and Simulation play a sound for each confirmed action. Peek, guidance and individual votes stay silent. Each burn and each dealt card has its own sound, including shorter cues at high speed or with reduced motion. Public cards turn over once, and a hand gets one finish even with multiple boards or side pots. Deal-only Simulation skips chip sounds. Lessons, Equity and online rooms stay quiet.
+The selected button sound plays when you navigate, use settings or open a betting confirmation. Confirming a bet plays only the action sound.
+
+Pass & Play and Simulation play a sound for each confirmed action. Peek, guidance and individual votes stay silent. Each burn and each dealt card has its own sound, including shorter cues at high speed or with reduced motion. Public cards turn over once, and a hand gets one finish even with multiple boards or side pots. Deal-only Simulation skips chip sounds. Lessons, Equity and online rooms have no gameplay sounds.
 
 ### Reading the table and changing settings
 

@@ -14,8 +14,9 @@ Play Texas Hold’em with **2–10 friends on one phone**. Pass the phone for pr
 
 1. Choose **Play together** or **Continue game**. For a new game, choose a starting stack of 100, 300, 500, 700 or 1,000 chips.
 2. Drag the dots beside a name to change seats, or select **Shuffle seats** and review the draw. Seat 1 deals first.
-3. Pass the phone to the player named on the Ready button. They can peek, check the table and confirm an action. The next player receives the phone with the cards hidden.
-4. At showdown, see who won and why. Choose **Review hand** for each player’s chip change and the next dealer, or **Next hand** to keep playing.
+3. Pass the phone to the named player. Tap **Ready**, then hold **Peek** to see your cards. Open **Hand details** for your best five and slide up while holding Peek to read about draws. Release to hide both your cards and the explanation.
+4. Choose and confirm your action. The next player receives the phone with the cards hidden.
+5. At showdown, see who won and why. Choose **Review hand** for each player’s chip change and the next dealer, or **Next hand** to keep playing.
 
 **Casual** keeps the blinds at 1/2 and lets you add chips or players between hands. **Tournament** doubles the blinds every 5, 10 or 15 minutes. When betting is finished against all-in players, everyone still in the hand can vote to run the remaining board once, twice or three times. The lowest vote wins.
 
@@ -23,8 +24,8 @@ Play Texas Hold’em with **2–10 friends on one phone**. Pass the phone for pr
 
 - **Learn to play** guides you through seven hands and decisions. Start with your first hand or jump to betting, ties, side pots or multiple boards. Completed lessons are marked on this browser.
 - **Hand rankings** shows examples from royal flush down to high card. Tap a hand to see how ties are decided.
-- **Simulation** lets you see every hand, control every seat and replay the same deck. Each deal starts with 20 chips per player and 1/2 blinds. Use **Study Tools** to step through individual cards.
-- **Equity calculator** compares each hand’s share of the pot. Enter two cards per player and an optional board. The calculator samples 20,000 possible boards before the flop and checks every remaining board after it.
+- **Simulation** lets you see every hand, control every seat and replay the same deck. Each deal starts with 20 chips per player and 1/2 blinds. Use **Study tools** to step through individual cards or follow a guided deal at the table.
+- **Equity calculator** compares each hand’s share of the pot. Enter two cards per player and an optional board. Tap the remaining card count to jump to the next empty slot. The calculator samples 20,000 possible boards before the flop and checks every remaining board after it.
 
 Equity bars include split pots. An ≈ marks an estimate. Simulation and public all-in hands show separate bars for each board. Actual chip awards can differ when there are side pots.
 
@@ -42,13 +43,19 @@ Equity bars include split pots. An ≈ marks an estimate. Simulation and public 
 | --- | --- |
 | <img src="docs/images/shuffle-screen.png" width="280" alt="Two green and gold card stacks interleave over the blurred table"> | <img src="docs/images/turn-screen.png" width="280" alt="Player 1 has two face-down cards beside Hold to peek and needs one chip to call"> |
 
+| Hand details | Sound settings |
+| --- | --- |
+| <img src="docs/images/hand-details.png" width="280" alt="Player 2 peeks at pocket kings. Hand details groups both kings and the three kickers above the betting controls."> | <img src="docs/images/sound-settings.png" width="280" alt="Play settings with volume at 100%, Test deal and Card selected alongside Chip and Table"> |
+
 | Learn to play | Guided practice |
 | --- | --- |
-| <img src="docs/images/lessons-screen.png" width="280" alt="Seven lessons grouped under Basics, Betting and Showdown"> | <img src="docs/images/practice-screen.png" width="280" alt="The spotlight highlights Call 1 in a practice hand"> |
+| <img src="docs/images/lessons-screen.png" width="280" alt="Seven lessons grouped under Basics, Betting and Showdown"> | <img src="docs/images/practice-screen.png" width="280" alt="The first lesson shows how two jacks make a pair and highlights Check on the flop"> |
 
 | Simulation | Equity calculator |
 | --- | --- |
 | <img src="docs/images/simulation-screen.png" width="280" alt="Two-player Simulation comparing ace-queen suited and pocket kings on the flop"> | <img src="docs/images/equity-screen.png" width="280" alt="Equity calculator comparing two hands on the flop"> |
+
+Both screens show the same flop. Simulation has already burned one card, leaving 946 possible turn and river combinations. The calculator knows only the seven visible cards, so it checks 990 combinations. That’s why the percentages differ.
 
 ### One eight-player Pass & Play hand
 
@@ -100,15 +107,12 @@ Each public link opens a screen. Your cards and saved game stay on your device. 
 
 ## Settings
 
-Sound starts off. In **Settings → Play**, turn on **Game sounds**, adjust **Volume** and tap **Test sound**. The browser remembers both settings. In Pass & Play and Simulation, the shuffle follows the recorded riffle and each dealt or burned card has its own sound. Peek and votes stay silent. [Recording credits](docs/sound-credits.md)
+Open the gear beside **Study** on Home or in the header during a game. Changes apply immediately and stay in this browser.
 
-The shuffle, deck and hidden cards share a green back with a gold heart. On the flop, three cards land face down, gather into a stack and turn over as they travel to the board. Reduced motion skips the animation and keeps your sound preference.
-
-On Home, the settings gear sits beside **Study**. Display and Play group the preferences. In Pass & Play, Settings opens on Table with player controls and a persistent Save & Leave button. Dark mode starts off by default. Switching it changes every screen while keeping the cream card faces. Use the gear to choose 10 or T notation, four-color or traditional red-and-black suits, quote chip amounts, show or hide seat-position labels, toggle reduced motion, and adjust dealing speed with a slider across modes. Peek and guidance changes apply to the current multiplayer game; elsewhere they set defaults for new games. Card suits default to four colors. Other defaults are 10 notation, Follow device for motion, and 1× dealing speed. Speed options range from 0.5× to 4× and keep readiness pauses. Changes apply immediately and save on this device; a warning appears if saving fails.
-
-Card ink stays the same in both themes. Betting controls, seat markers, and confirmation dialogs share the same colors for each action. Cancel and Leave room use neutral outlines.
-
-Settings hides private cards and keeps Save & Leave inside the panel. Close, Escape, or in-app browser Back dismisses the panel first. Closing normally returns to the same turn with cards concealed.
+- **Play** lets you mute the game, adjust the volume or tap **Card**, **Chip** or **Table** to hear and select a button sound. Sound starts on at 100% with **Card** selected. **Test deal** plays a shuffle, a dealt card and a chip. Peek and votes stay silent. [Recording credits](docs/sound-credits.md)
+- **Play** also controls hand guidance, how you reveal cards, reduced motion and dealing speed (0.5× to 4×). Changing the speed keeps the pauses before each street. Changing hand guidance or Peek during a game affects everyone at that table. Elsewhere, those choices set defaults for new games.
+- **Display** switches between light and dark mode, four-color and red-and-black suits, and 10 or T for tens. You can also hide position labels or put quotes around chip amounts.
+- **Table** opens first in Pass & Play. Manage players here or choose **Save & Leave**. Opening Settings hides private cards. Close the panel to return to the same turn, then Peek again.
 
 ## Saves and privacy
 

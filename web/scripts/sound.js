@@ -2,6 +2,8 @@
 // Load it only on devices that have enabled game sounds.
 const GameSound=(()=>{
   const clips={
+    // Short attacks from the flop, chip bet and single table tap recordings.
+    card:[4520,110],chip:[7281,100],table:[6744,84],
     shuffle:[0,1210],
     hole0:[1210,460],hole1:[1670,460],hole2:[2130,460],
     hole3:[2590,460],hole4:[3050,460],hole5:[3510,460],
@@ -44,7 +46,7 @@ const GameSound=(()=>{
       return resumed?Promise.all([loading,resumed]).then(([buffer])=>buffer).catch(()=>null):loading;
     }catch{return null;}
   }
-  function play(sequence,{preview=false,cardSpacing=0,clock=null}={}){
+  function play(sequence,{preview=false,cardSpacing=0,clock=null,buttonCue=false}={}){
     if(!enabled()||!sequence.length)return;
     const current=epoch,requested=Date.now();
     const fail=()=>{
@@ -57,11 +59,11 @@ const GameSound=(()=>{
       if(!enabled()||current!==epoch)return;
       if(!buffer||context.state!=='running'){fail();return;}
       // Slow downloads must never replay missed events during the next turn.
-      if(!preview&&!clock&&Date.now()-requested>400)return;
+      if(!preview&&!clock&&Date.now()-requested>(buttonCue?150:400))return;
       // On a cold load join the shuffle at the frame already on screen.
       const elapsed=clock?.currentTime??0;
       if(clock&&(clock.playState==='idle'||elapsed>=clips.shuffle[1]-100))return;
-      const start=Math.max(context.currentTime,nextCardAt);
+      const start=buttonCue?context.currentTime:Math.max(context.currentTime,nextCardAt);
       if(cardSpacing)nextCardAt=start+cardSpacing/1000;
       for(const [key,delay=0] of sequence){
         const [offset,duration]=clips[key];
@@ -70,11 +72,11 @@ const GameSound=(()=>{
         const when=start+delay/1000;
         // Keep the soft attack and fade out the tail before the next fast deal.
         const length=cardSpacing?Math.min(duration,cardSpacing):duration;
-        if(elapsed>0||length<duration||key==='burn'){
+        if(buttonCue||elapsed>0||length<duration||key==='burn'){
           const level=context.createGain();
-          if(elapsed>0){
+          if(buttonCue||elapsed>0){
             level.gain.setValueAtTime(0,when);
-            level.gain.linearRampToValueAtTime(1,when+.008);
+            level.gain.linearRampToValueAtTime(1,when+(buttonCue?.002:.008));
           }else level.gain.setValueAtTime(key==='burn'?.72:1,when);
           level.gain.setTargetAtTime(0,when+(length-elapsed-24)/1000,.005);
           source.connect(level).connect(master);
@@ -96,8 +98,8 @@ const GameSound=(()=>{
     const spacing=Preferences.reduced()?105:Math.min(490,440/Preferences.get().speed);
     play([[key]],{cardSpacing:spacing});
   }
-  // Only committed transitions reach this function. Reading a saved hand, opening
-  // a confirmation and repainting the table never generate sound.
+  // Action sounds are reserved for committed transitions. Opening a bet
+  // confirmation has a separate, much shorter button cue.
   function transition(before,after,{action,tournament=false}={}){
     if(!enabled())return;
     const bets=after.betting;
@@ -127,11 +129,24 @@ const GameSound=(()=>{
     document.getElementById('sound-status').textContent='';
     play([['shuffle'],['hole0',1220],['call',1740]],{preview:true});
   }
+  function button(){
+    play([[Preferences.get().buttonSound]],{buttonCue:true});
+  }
   Preferences.subscribe(name=>{
     if(name!=='sound'&&name!=='volume')return;
     if(!enabled()){stop();return;}
-    prepare();
     if(master)master.gain.setTargetAtTime(Preferences.get().volume/100,context.currentTime,.01);
+  });
+  // Run after navigation has stopped the old screen's sounds. Keep private
+  // controls and final confirmations out of this list.
+  document.addEventListener('click',event=>{
+    const control=event.target.closest?.('button');
+    if(!control||control.disabled)return;
+    if(control.matches('[data-nav],#resume-game,#game-home,#view-table,#return-turn,#simulation-menu,#settings-open,#simulation-settings,#settings-close,#save-leave,#settings-panel [role=tab]'))button();
+    else if(control.matches('[data-bet],#raise')&&document.querySelector('#confirm-action[open],#sim-confirm[open]')&&!location.pathname.startsWith('/tutorial'))button();
+  });
+  document.addEventListener('change',event=>{
+    if(event.target.matches?.('#settings-panel input:not([type=range]):not([name=setting-buttonSound])'))button();
   });
   document.addEventListener('click',()=>{
     if(loading&&context?.state==='running')return;
@@ -140,5 +155,5 @@ const GameSound=(()=>{
   window.addEventListener('blur',stop);
   window.addEventListener('pagehide',stop);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
-  return {stop,preview,shuffle,shuffleDuration:clips.shuffle[1],deal,transition};
+  return {stop,button,preview,shuffle,shuffleDuration:clips.shuffle[1],deal,transition};
 })();

@@ -122,7 +122,7 @@ const Tutorial=(()=>{
       ['Pass the phone','Give the phone to the player on screen. In this practice hand, you’re Player 1. Tap “I’m ready” to take your turn.','ready'],
       ['Peek at your cards','Use Peek to see your two private cards. Hide them before you pass the phone.','peek'],
       ['Match the bet','You posted 1 chip. The other player posted 2. Call for 1 more to match them. The pot holds everyone’s chips.','call'],
-      ['Check on the flop','Your jack pairs with the jack on the flop, the first three shared cards. Your opponent checked. You can check for free.','check'],
+      ['Check on the flop','Your jack pairs with a jack on the flop. Your opponent checked, so you can check for free.','check'],
       ['The turn','The fourth shared card is a nine. Both players check, so the pot stays at 4 chips.','board'],
       ['The river','The fifth and final shared card is a three. Both players check again. Now it’s time to compare hands.','board'],
       ['Compare the hands','Tap Showdown to reveal both hands. Each player uses the best five cards from their two cards and the board.','showdown'],
@@ -187,11 +187,12 @@ const Tutorial=(()=>{
   function boardHTML(v,showPayouts){
     return `<section id="tutorial-board" class="mp-board" aria-label="Community cards and pot">
       <div class="pot-strip"><strong>${potLabel(v.pot,v.settled?v.seats.map(s=>s.award):null)}</strong>${communityMeta(v.boards,v.shared,v.stage,null,true)}</div>
+      ${showPayouts?`<div class="lesson-hands">${v.seats.map(p=>`<span>${p.name}${p.cards.map(c=>card(c)).join('')}</span>`).join('')}</div>`:''}
       <div id="lesson-boards">${v.boards.map((board,j)=>{
         const share=showPayouts&&v.boardResults[j]?.[0];
         const cards=Array.from({length:5},(_,i)=>card(board[i],i<v.shared?'shared':'')).join('');
         return `<div class="board-line">${v.boards.length>1?'<b>'+'ABC'[j]+'</b>':''}<div class="board-cards">${cards}</div></div>
-          ${share?`<div class="lesson-pay"><span>${share.winners.map(i=>v.seats[i].name).join(' & ')}</span><strong>${chipCount(share.amount)}</strong></div>`:''}`;
+          ${share?`<div class="lesson-pay"><span>${share.winners.map(i=>v.seats[i].name+' · '+Poker.guide(v.seats[i].cards,board).description.replace(/\.$/,'')).join(' & ')}</span><strong>${chipCount(share.amount)}</strong></div>`:''}`;
       }).join('')}</div></section>`;
   }
   function resultHTML(v,kind){
@@ -225,8 +226,15 @@ const Tutorial=(()=>{
       app.innerHTML=header('Back')+menuHTML();
       $('tutorial-exit').onclick=exit;
       app.querySelectorAll('[data-lesson]').forEach(button=>button.onclick=()=>select(button.dataset.lesson));
-      if(previous)app.querySelector(`[data-lesson="${previous.id}"]`).focus({preventScroll:true});
-      else window.scrollTo(0,0);
+      if(previous){
+        const row=app.querySelector(`[data-lesson="${previous.id}"]`);
+        // Let Back finish restoring its scroll position before revealing the selected row.
+        requestAnimationFrame(()=>{
+          if(!row.isConnected)return;
+          row.focus({preventScroll:true});
+          row.scrollIntoView({block:'center',behavior:'instant'});
+        });
+      }else window.scrollTo(0,0);
     }
     function start(id){
       lesson=lessons.find(l=>l.id===id);
@@ -312,7 +320,8 @@ const Tutorial=(()=>{
           <p class="tutorial-step"><span>${lesson.title}</span><span>${step+1} / ${lesson.steps.length}</span></p>
           <div class="lesson-track" aria-hidden="true"><div style="width:${100*(step+1)/lesson.steps.length}%"></div></div>
           <div class="lesson-swap"><div id="lesson-copy"><h2 id="tutorial-title" tabindex="-1" aria-describedby="tutorial-instruction">${title}</h2>
-          <p id="tutorial-instruction">${text}</p></div></div>${actions}
+          <p id="tutorial-instruction">${text}</p>
+          ${lesson.id==='first'&&step===3?`<div class="lesson-pair">Your card ${card('Jh')}<span>+</span>${card('Jc')} Flop</div>`:''}</div></div>${actions}
         </section>`;
       target=layout.querySelector(focus);
       const turn=$('tutorial-turn'),coach=$('tutorial-coach');
