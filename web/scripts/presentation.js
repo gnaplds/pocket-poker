@@ -2,7 +2,7 @@
 const safe=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const chipCount=(n,label=n)=>label+(n===1?' chip':' chips');
 const chipLabel=amount=>Preferences.get().quoteChips?`'${amount}'`:String(amount);
-function turnContext(history,stage,nameAt,legal){
+function turnContext(history,stage,nameAt,legal,assistance=false,actor=null){
   const actions=(history||[]).filter(e=>e.stage===stage);
   const start=actions.findLastIndex(e=>/^(Big blind|Small blind|Bet |Raise to )/.test(e.text));
   const describe=e=>{
@@ -12,6 +12,11 @@ function turnContext(history,stage,nameAt,legal){
     return nameAt(e.player)+' '+verb;
   };
   const lines=start<0?[]:[describe(actions[start])];
+  if(assistance&&stage==='preflop'&&actions[start]?.text.startsWith('Big blind')){
+    const blind=actions[start];
+    const who=blind.player===actor?'You':nameAt(blind.player);
+    lines[0]='Blinds go in automatically. '+who+' put in '+blind.text.slice('Big blind '.length)+(start===actions.length-1?'.':'');
+  }
   const recent=actions.slice(start+1);
   if(recent.length<=2)lines.push(...recent.map(describe));
   else for(const [type,label] of [['Call','called'],['Check','checked'],['Fold','folded']]){
@@ -19,7 +24,7 @@ function turnContext(history,stage,nameAt,legal){
     if(count)lines.push(count+' '+label);
   }
   if(!actions.length)lines.push('You’re first to act');
-  if(stage==='preflop'&&!legal.owed&&legal.canRaise)lines.push('You can check or raise');
+  if(!assistance&&stage==='preflop'&&!legal.owed&&legal.canRaise)lines.push('You can check or raise');
   if(legal.reopened===false&&legal.owed&&legal.max>0&&!legal.canRaise)
     lines.push('The last all-in was too small to reopen raising.');
   return lines.join(' · ');
@@ -40,7 +45,7 @@ const rankNames={get T(){return Preferences.get().tens;},J:'J',Q:'Q',K:'K',A:'A'
 const cardName=c=>(c[0]==='T'?'ten':rankNames[c[0]]||c[0])+' of '+suitNames[c[1]];
 const inlineCard=c=>`<span class="inline-card" role="img" aria-label="${cardName(c)}">${rankNames[c[0]]||c[0]}${suitMark(c[1])}</span>`;
 function card(c,extra='',id='') {
-  return `<span ${id?`id="${id}"`:''} class="card ${c?'':'empty'} ${extra}" ${c?`data-suit="${c[1]}"`:''} ${c?`aria-label="${cardName(c)}"`:'aria-label="Empty card slot"'}>${c?`<span>${rankNames[c[0]]||c[0]}</span>${suitMark(c[1])}`:'·'}</span>`;
+  return `<span ${id?`id="${id}"`:''} class="card ${c?'':'empty'} ${extra}" ${c?`data-suit="${c[1]}"`:''} ${c?`aria-label="${cardName(c)}${extra.includes('deciding')?', deciding card':''}"`:'aria-label="Empty card slot"'}>${c?`<span>${rankNames[c[0]]||c[0]}</span>${suitMark(c[1])}`:'·'}</span>`;
 }
 function communityMeta(boards,shared,stage,hand=null,betting=true,blinds='1/2',index=0){
   // The engine advances to the next run as soon as a river lands.
@@ -185,16 +190,20 @@ function boardSummary(shares,nameAt){
     names[0].length>7?'Seat '+seats[0]:names[0];
   return {brief:compact+chips,label:winners.map(i=>'Seat '+(i+1)+' · '+nameAt(i)).join(' & ')+chips};
 }
-function boardLine(prefix,index,board,shared,hidden,summary,verdict){
+function boardLine(prefix,index,board,shared,hidden,summary,verdict,single=false){
   const key=prefix+'-board-',label='ABC'[index],cardPrefix=prefix==='mp'?'mp-board-':'board-';
   const brief=summary?`<b class="board-brief">${safe(summary.brief)}</b>`:'';
   const cells=Array.from({length:5},(_,i)=>card(board[i],i<shared?'shared':'',cardPrefix+index+'-'+i)).join('');
-  return `<div class="board-line"><button class="board-name board-toggle" data-board-toggle="${index}" aria-label="Board ${label}${summary?', '+safe(summary.label):''}" aria-expanded="${!hidden}" aria-controls="${key}cards-${index} ${key}result-${index}">${label}<span aria-hidden="true"></span>${brief}</button><div id="${key}cards-${index}" class="board-cards" ${hidden?'hidden':''}>${cells}</div></div><div id="${key}result-${index}" ${hidden?'hidden':''}>${verdict}</div>`;
+  return `<div class="board-line"><button class="board-name board-toggle" data-board-toggle="${index}" ${single?'data-single-board':''} aria-label="${single?(hidden?'Show board':'Hide board'):'Board '+label}${summary?', '+safe(summary.label):''}" aria-expanded="${!hidden}" aria-controls="${key}cards-${index} ${key}result-${index}">${single&&hidden?'Show board':label}<span aria-hidden="true"></span>${brief}</button><div id="${key}cards-${index}" class="board-cards" ${hidden?'hidden':''}>${cells}</div></div><div id="${key}result-${index}" ${hidden?'hidden':''}>${verdict}</div>`;
 }
 function wireBoardLines(container,prefix,disclosure){
   container.querySelectorAll('[data-board-toggle]').forEach(el=>el.onclick=()=>{
     const index=Number(el.dataset.boardToggle),hidden=disclosure.toggle(index);
     el.setAttribute('aria-expanded',String(!hidden));
+    if(el.dataset.singleBoard!==undefined){
+      el.firstChild.textContent=hidden?'Show board':'A';
+      el.setAttribute('aria-label',hidden?'Show board':'Hide board');
+    }
     for(const part of ['cards','result'])document.getElementById(prefix+'-board-'+part+'-'+index).hidden=hidden;
   });
 }
@@ -203,7 +212,7 @@ function wireBoardLines(container,prefix,disclosure){
 function netLabel(net){
   return net===0?'No change':(net>0?'+':'−')+chipCount(Math.abs(net));
 }
-function winnerSummary({winners,boards,nameAt,handAt,awards,contributions,stacks,showdown,gameOver=false,summaryOnly=false}){
+function winnerSummary({winners,boards,nameAt,handAt,awards,contributions,stacks,showdown,gameOver=false,summaryOnly=false,deciding=''}){
   const single=winners.length===1;
   const title=single?nameAt(winners[0])+(gameOver?' wins the game!':' wins!'):awards?'Hand results':'Winning hands';
   let html='';
@@ -228,7 +237,7 @@ function winnerSummary({winners,boards,nameAt,handAt,awards,contributions,stacks
     }
     for(const {cards,category,names} of groups.values()){
       const label=safe(names.join(' & ')),rank=safe(category);
-      const five=`<div class="winning-row">${cards.map(c=>card(c)).join('')}</div>`;
+      const five=`<div class="winning-row">${cards.map(c=>card(c,deciding.includes(c[0])?'deciding':'')).join('')}</div>`;
       if(boards.length===1&&groups.size===1){
         if(!single&&!awards)html+=`<p>${label}</p>`;
         html+=`<h3 class="winning-rank">${rank}</h3>${five}`;

@@ -93,7 +93,7 @@ function renderBoards(index=state.log.at(-1)?.board??0,opening=false){
     if(state.boards.length>1&&b.length===5){
       summary=boardSummary(pots?pots.map(p=>p.shares[j]):[activeResult(b)],name);
     }
-    return boardLine('sim',j,b,state.shared,simBoards.has(j),summary,simBoardVerdict(j,pots));
+    return boardLine('sim',j,b,state.shared,simBoards.has(j),summary,simBoardVerdict(j,pots),state.boards.length===1);
   }).join('');
   wireBoardLines($('boards'),'sim',simBoards);
 }
@@ -108,9 +108,9 @@ function simulationOutcome(i){
   const wins=state.boards.flatMap((board,j)=>{const r=activeResult(board);return r.winners.includes(i)?[state.twice?(r.winners.length>1?'Tied ':'Won ')+('ABC'[j]):r.winners.length>1?'Tied winner':'Winner']:[];});
   return {won:wins.length>0,label:wins.join(' · ')||'No win'};
 }
-function winningCards(hole,board,key){
+function winningCards(hole,board,key,deciding=''){
  const guide=Poker.guide(hole,board);
- return `<div data-winning-hand="${key}"><small class="winning-caption">Winning five</small><div class="guide-cards">${guide.cards.map(c=>`<div class="guide-card">${card(c.card,c.defining?'small-card defining':'small-card')}<small>${safe(c.role)}</small></div>`).join('')}</div></div>`;
+ return `<div data-winning-hand="${key}"><small class="winning-caption">Winning five</small><div class="guide-cards">${guide.cards.map(c=>`<div class="guide-card">${card(c.card,deciding.includes(c.card[0])?'small-card deciding':c.defining?'small-card defining':'small-card')}<small>${safe(c.role)}</small></div>`).join('')}</div></div>`;
 }
 function winsBoard(s,i,j){return s.stage==='complete'&&!s.betting?.folded[i]&&(s.betting?Poker.potResults(s)?.some(p=>p.shares[j]?.winners.includes(i)):activeResult(s.boards[j])?.winners.includes(i));}
 function resultsHTML(){

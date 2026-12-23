@@ -92,7 +92,7 @@ test('whole-chip slider updates one combined action without committing chips and
   assert.equal(button.dataset.bet,index===18?'all':'raise');
  }
  slider.value='2';slider.oninput();button.onclick();
- assert.match(ids.get('action-description').textContent,/bet to 2 chips/);
+ assert.match(ids.get('action-description').textContent,/bet 2 chips/);
  ids.get('action-cancel').onclick();assert.equal(slider.value,'2');
  button.onclick();ids.get('action-confirm').onclick();
  app.querySelectorAll('[data-command]').find(e=>e.dataset.command==='ready').onclick();
@@ -110,7 +110,7 @@ test('chip and fold actions require confirmation, conceals guidance, and commits
   assert.equal(ids.get('confirm-action').open,true);
   assert.equal(ids.get('private-guidance').innerHTML,'');
   assert.equal(JSON.parse(p.saved).moves.length,before);
-  assert.match(ids.get('action-description').textContent,action==='all'?/18 chips/:action==='fold'?/fold/i:action==='check'?/without adding chips/:action==='raise'?/3 chips/:/6 chips/);
+  assert.match(ids.get('action-description').textContent,action==='all'?/18 chips/:action==='fold'?/give up this hand/i:action==='check'?/without adding chips/:action==='raise'?/3 chips/:/6 chips/);
   ids.get('action-cancel').onclick();assert.equal(ids.get('confirm-action').open,false);
   assert.equal(JSON.parse(p.saved).moves.length,before);
   app.querySelectorAll('[data-bet]').find(e=>e.dataset.bet===action).onclick();
@@ -952,8 +952,8 @@ test('full-screen turns conceal table inspection and Back returns without ending
  const before=JSON.parse(p.saved);assert.match(app.innerHTML,/data-bet="check">Check<\/button>/);
  assert.doesNotMatch(app.innerHTML,/Stay without adding chips/);
  assert.ok(app.innerHTML.indexOf('id="peek-button"')<app.innerHTML.indexOf('id="details-toggle"'));
- assert.match(app.innerHTML,/<div class="turn-tools"><button id="details-toggle"[^>]*>Hand details<\/button><button data-command="hide">Pause turn<\/button><\/div>/);
- assert.ok(app.innerHTML.indexOf('Pause turn')<app.innerHTML.indexOf('betting-actions'));
+ assert.match(app.innerHTML,/<div class="turn-tools"><button id="details-toggle"[^>]*>Hand details<\/button><button data-command="hide">Hide turn<\/button><\/div>/);
+ assert.ok(app.innerHTML.indexOf('Hide turn')<app.innerHTML.indexOf('betting-actions'));
  ids.get('peek-button').onclick();ids.get('view-table').onclick();
  assert.doesNotMatch(app.className,/turn-focused/);assert.match(app.innerHTML,/Return to your turn/);
  assert.doesNotMatch(app.innerHTML,/id="private-cards"/);assert.doesNotMatch(app.innerHTML,/data-bet=/);
@@ -1487,4 +1487,67 @@ test('Simulation confirms a call with the correct chip unit and number preferenc
    ids.get('call-check').onclick();
    assert.equal(ids.get('sim-confirm-yes').textContent,quoteChips?"Go all-in · '18' chips":"Go all-in · 18 chips");
  }
+});
+
+test('Opening blind counts toward both the call and the raise',()=>{
+ const s=JSON.parse(savedFlop());s.moves=s.moves.slice(0,4);s.phase='handoff';
+ const {ids}=page(JSON.stringify(s),true,false,'/play'),app=ids.get('pocket-app');
+ app.querySelectorAll('[data-command]').find(e=>e.dataset.command==='ready').onclick();
+ assert.ok(app.innerHTML.includes('You’ve put in 1. Add 1 to match 2.'));
+ assert.equal(ids.get('raise-action').textContent,'Raise to 4');
+ assert.match(ids.get('raise-selection').innerHTML,/Add 3 chips/);
+ ids.get('raise-action').onclick();
+ assert.match(ids.get('action-description').textContent,/3 chips.*4 this round/);
+});
+
+test('Fold confirmation mentions a free check only when it is legal',()=>{
+ for(const situation of ['flop','call']){
+  const {ids}=page(savedFlop('hold',true,situation),true,false,'/play'),app=ids.get('pocket-app');
+  app.querySelectorAll('[data-command]').find(e=>e.dataset.command==='ready').onclick();
+  app.querySelectorAll('[data-bet]').find(e=>e.dataset.bet==='fold').onclick();
+  const text=ids.get('action-description').textContent;
+  assert.equal(text.includes('You can check for free.'),situation==='flop');
+  assert.match(text,/give up this hand/);
+ }
+});
+
+test('Street pauses explain what will be dealt and when betting ends',()=>{
+ const {ids}=page(savedFlop(),true,false,'/play'),app=ids.get('pocket-app');
+ const command=type=>app.querySelectorAll('[data-command]').find(el=>el.dataset.command===type).onclick();
+ for(let i=0;i<2;i++){
+   command('ready');app.querySelectorAll('[data-bet]').find(el=>el.dataset.bet==='check').onclick();ids.get('action-confirm').onclick();
+ }
+ assert.ok(app.innerHTML.includes('The turn adds one shared card. Then betting starts again.'));
+ const game=page(savedFlop('hold',true,'allin'),true,false,'/play').ids.get('pocket-app');
+ game.querySelectorAll('[data-command]').find(el=>el.dataset.command==='ready').onclick();
+ game.querySelectorAll('[data-vote]')[0].onclick();
+ assert.ok(game.innerHTML.includes('The turn adds one shared card. No more betting.'));
+});
+
+test('Vote amounts show actual board shares including the odd chip',()=>{
+ const {ids}=page(savedFlop('tap',true,'allin'),true,false,'/play'),app=ids.get('pocket-app');
+ app.querySelectorAll('[data-command]').find(e=>e.dataset.command==='ready').onclick();
+ const vote=app.innerHTML.split('class="run-options"')[1].split('</div>')[0].replace(/<[^>]*>/g,' ');
+ assert.match(vote,/1 run\s+40 chips/);
+ assert.match(vote,/2 runs\s+20 each/);
+ assert.match(vote,/3 runs\s+14 · 13 · 13/);
+});
+
+test('Deciding cards identify the winning kicker, both cards of a higher pair and no false tiebreak',()=>{
+ const pair=reviewRiver('Kh Ah 5c 4c 6d Jc Jd 8h 7d 9s 2d 2c');
+ assert.match(pair.summary,/aria-label="A of hearts, deciding card"/);
+ assert.match(pair.review,/aria-label="A of hearts, deciding card"/);
+ assert.equal((pair.summary.match(/deciding card/g)||[]).length,1);
+ const higher=reviewRiver('Kh Ah Kc Ac 6d Jc 5d 8h 7d 9s 2d 2c');
+ assert.equal((higher.summary.match(/deciding card/g)||[]).length,2);
+ const tie=reviewRiver('2d 3d 4h 5h 6d Ac Kc Qc 7d Jc 8d Tc');
+ assert.doesNotMatch(tie.summary,/deciding card/);
+});
+
+test('Big blind sees their own contribution and the caller without a repeated check hint',()=>{
+ const s=JSON.parse(savedFlop());s.moves=s.moves.slice(0,5);s.phase='handoff';
+ const {ids}=page(JSON.stringify(s),true,false,'/play'),app=ids.get('pocket-app');
+ app.querySelectorAll('[data-command]').find(e=>e.dataset.command==='ready').onclick();
+ const context=app.innerHTML.match(/class="turn-context">([^<]+)/)[1];
+ assert.equal(context,'Blinds go in automatically. You put in 2 · Alex called');
 });

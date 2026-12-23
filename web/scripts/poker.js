@@ -125,22 +125,32 @@ var Poker = (() => {
     if(state.stage!=='showdown'||state.betting?.settled)throw Error('Finish all betting and boards before Showdown.');
     const s=JSON.parse(JSON.stringify(state));settle(s);return s;
   }
+  // Odd chips go to earlier boards, independently for each pot.
+  const boardShare=(amount,count,index)=>Math.floor(amount/count)+(index<amount%count?1:0);
   function potResults(s) {
     const b=s.betting,alive=b.folded.flatMap((f,i)=>f?[]:[i]),pots=[];let previous=0;
     for(const level of [...new Set(b.total)].filter(v=>v>0).sort((a,c)=>a-c)){
       const contributors=b.total.flatMap((v,i)=>v>=level?[i]:[]),eligible=contributors.filter(i=>!b.folded[i]);
-      const pot={amount:(level-previous)*contributors.length,eligible,shares:[]};previous=level;
+      const amount=(level-previous)*contributors.length;
+      previous=level;
+      // A folded contribution changes the amount, not who can win it.
+      // Eligibility only shrinks as levels rise. Split each distinct pot once.
+      const last=pots.at(-1);
+      if(last&&last.eligible.length===eligible.length)last.amount+=amount;
+      else pots.push({amount,eligible,shares:[]});
+    }
+    for(const pot of pots){
+      const {eligible}=pot;
       const boards=alive.length===1?[[]]:s.boards;
       pot.shares=boards.map((board,j)=>{
         if(alive.length>1&&board.length!==5)return null;
         const ranked=eligible.map(i=>({i,score:alive.length===1?0:rank([...s.hands[i],...board]).score}));
         const best=Math.max(...ranked.map(r=>r.score));
         const winners=ranked.filter(r=>r.score===best).map(r=>r.i).sort((a,c)=>(a-s.button-1+s.players)%s.players-(c-s.button-1+s.players)%s.players);
-        const share=Math.floor(pot.amount/boards.length)+(j<pot.amount%boards.length?1:0);
+        const share=boardShare(pot.amount,boards.length,j);
         const awards=winners.map((i,k)=>({player:i,amount:Math.floor(share/winners.length)+(k<share%winners.length?1:0)}));
         return {amount:share,winners,awards};
       });
-      pots.push(pot);
     }
     return pots;
   }
@@ -268,5 +278,5 @@ var Poker = (() => {
     const max=Math.max(...ranked.map(h=>h.score));
     return {hands:ranked,winners:ranked.flatMap((h,i)=>h.score===max?[i]:[])};
   }
-  return {configuration,blinds,create,next,fullDeck,runBoards,runTwice,canRunTwice,rank,guide,results,positions,act,legal,nextHand,nextPositions,seatPositions,showdown,potResults};
+  return {configuration,blinds,create,next,fullDeck,runBoards,runTwice,canRunTwice,rank,guide,results,positions,act,legal,nextHand,nextPositions,seatPositions,showdown,potResults,boardShare};
 })();

@@ -1327,3 +1327,104 @@ test('Hold to peek lets one finger read a draw without clipping the best five',a
    assert.equal(await guidance.count(),0);
  }
 });
+
+test('Hidden board names the way back for the next player',async t=>{
+ const p=await headsUpTurn(t);
+ for(const action of ['call','check']){
+   await p.click('[data-bet='+action+']');await p.click('#action-confirm');if(action==='call')await p.click('[data-command=ready]');
+ }
+ await p.click('[data-command=continue]');
+ const toggle=p.locator('#mp-community [data-board-toggle]');
+ await toggle.click();
+ await p.click('[data-command=ready]');
+ assert.match(await toggle.innerText(),/Show board/i);
+ await p.getByRole('button',{name:'Show board'}).click();
+ assert.equal(await p.locator('#mp-community .card[data-suit]:visible').count(),3);
+});
+
+test('Expanded details keeps Peek and Fold/Check in reach on a short flop',async t=>{
+ const p=await headsUpTurn(t,568,1);
+ for(const action of ['call','check']){
+   await p.click('[data-bet='+action+']');await p.click('#action-confirm');
+   if(action==='check')await p.click('[data-command=continue]');
+   await p.click('[data-command=ready]');
+ }
+ for(const [width,height] of [[320,568],[360,640],[375,812],[390,844]]){
+   await p.setViewportSize({width,height});
+   await p.click('#details-toggle');
+   const board=await p.locator('#mp-community').boundingBox();
+   const actions=['#peek-button','[data-bet=check]','[data-bet=fold]'];
+   if(height>=812)actions.push('#raise-action','#turn-title');
+   for(const selector of actions){
+     const r=await p.locator(selector).boundingBox();
+     assert.ok(r.y>=board.y+board.height-1&&r.y+r.height<=height+1,selector+' at '+width+': '+JSON.stringify(r));
+   }
+   await p.click('#details-toggle');
+ }
+});
+
+test('Beginner assistance is a table choice independent of private hand guidance',async t=>{
+ const p=await screen(t,'/new-game',360,720);
+ await p.click('#setup-options summary');
+ const help=p.getByLabel('Beginner assistance',{exact:true});
+ assert.equal(await help.count(),1);
+ assert.equal(await help.inputValue(),'on');
+ await help.selectOption('off');
+ await p.reload();
+ assert.equal(await help.inputValue(),'off');
+ await p.click('.setup-start button');
+ await p.waitForSelector('[data-command=ready]');
+ assert.doesNotMatch(await p.innerText('#turn-surface'),/private cards/);
+ await p.click('[data-command=ready]');
+ assert.ok(await p.isVisible('#details-toggle'));
+ await p.click('#settings-open');await p.click('#tab-play');
+ const toggle=p.getByRole('switch',{name:/Beginner assistance/});
+ assert.equal(await toggle.isChecked(),false);
+ await toggle.check();
+ await p.click('#settings-close');
+ await p.reload();
+ await p.click('#settings-open');await p.click('#tab-play');
+ assert.ok(await toggle.isChecked());
+ await p.click('#settings-close');
+ await p.click('[data-command=ready]');
+ assert.match(await p.innerText('.turn-context'),/automatically/);
+});
+
+test('Turn help explains the selected wager privately without changing the decision',async t=>{
+ const p=await headsUpTurn(t);
+ await p.click('#settings-open');await p.click('#tab-play');
+ await p.getByRole('radio',{name:'Tap to reveal'}).check();await p.click('#settings-close');
+ await p.press('#mp-amount','Home');await p.press('#mp-amount','ArrowRight');
+ await p.click('#peek-button');
+ assert.equal(await p.locator('#private-cards [data-suit]').count(),2);
+ const help=p.getByRole('button',{name:'Explain actions'});
+ assert.equal(await help.count(),1);
+ await help.click();
+ const dialog=p.getByRole('dialog');
+ assert.match(await dialog.innerText(),/Call 1.*Raise to 5.*Add 4 chips/s);
+ assert.doesNotMatch(await dialog.innerText(),/Check for free/);
+ assert.equal(await p.locator('#private-cards [data-suit]').count(),0);
+ await p.keyboard.press('Escape');
+ assert.equal(await p.inputValue('#mp-amount'),'5');
+ await p.press('#mp-amount','End');await help.click();
+ assert.match(await dialog.innerText(),/All-in.*99 chips/s);
+ await dialog.getByRole('button',{name:'Close'}).click();
+ assert.equal(await p.inputValue('#mp-amount'),'100');
+});
+
+test('Seat help explains combined positions and actual blind amounts without showing cards',async t=>{
+ const p=await headsUpTurn(t);
+ await p.click('#view-table');
+ const seat=p.getByRole('button',{name:'Explain BTN / SB'});
+ assert.equal(await seat.count(),1);
+ await seat.click();
+ const help=p.getByRole('dialog');
+ assert.match(await help.innerText(),/Dealer button.*Small blind.*1 chip/s);
+ await p.keyboard.press('Escape');
+ await p.getByRole('button',{name:'Explain BB'}).click();
+ assert.match(await help.innerText(),/Big blind.*2 chips/s);
+ await p.goBack();
+ assert.ok(await p.isVisible('#return-turn'));
+ await p.click('#return-turn');
+ assert.equal(await p.locator('#private-cards [data-suit]').count(),0);
+});

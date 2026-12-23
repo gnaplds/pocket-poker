@@ -1,11 +1,11 @@
 var Match=(()=>{
   const copy=s=>JSON.parse(JSON.stringify(s));
-  function start(names,deck,button=0,reveal='hold',guidance=true,settings,{previewSeats=false,entryNumbers}={}){
+  function start(names,deck,button=0,reveal='hold',guidance=true,settings,{previewSeats=false,entryNumbers,assistance=true}={}){
     if(!Array.isArray(names)||names.some(n=>typeof n!=='string'||!n.trim()||n.length>20)||!['hold','tap'].includes(reveal)||typeof guidance!=='boolean')throw Error('Enter valid names and game settings.');
     const config=Poker.configuration(settings||{startingStack:20},!settings||settings.startingStack===20);
     if(previewSeats&&button!==0)throw Error('Seat 1 must start with the button.');
     const game=Poker.create(names.length,deck,{button,manualShowdown:true,stacks:Array(names.length).fill(config.startingStack)});
-    return {version:3,entryNumbers,config,elapsed:0,chipSupply:names.length*config.startingStack,initialPlayers:names.length,ledger:[],withdrawals:[],additions:[],entrants:[],departures:[],vacant:[],names:names.map(n=>n.trim()),reveal,guidance,hand:1,game,seed:seed(game),moves:[],phase:previewSeats?'seating':'dealing',peeking:false,voters:null,runChoice:null,voteMin:3};
+    return {version:3,entryNumbers,assistance,config,elapsed:0,chipSupply:names.length*config.startingStack,initialPlayers:names.length,ledger:[],withdrawals:[],additions:[],entrants:[],departures:[],vacant:[],names:names.map(n=>n.trim()),reveal,guidance,hand:1,game,seed:seed(game),moves:[],phase:previewSeats?'seating':'dealing',peeking:false,voters:null,runChoice:null,voteMin:3};
   }
   const seed=g=>({deck:[...g.deck],stacks:g.betting.stacks.map((v,i)=>v+g.betting.paid[i]),button:g.button,sb:g.sb,bb:g.bb,smallBlind:g.smallBlind??1,bigBlind:g.bigBlind??2});
   function finishPublicRunout(s){
@@ -123,8 +123,10 @@ var Match=(()=>{
       nextDealer={seat:button+1,name:next.stacks[button]?next.names[button]:null};
     }
     const waitingForPlayers=b.settled&&!canDealNextHand&&s.config.format==='casual'&&!s.legacyComplete;
-    return {nextDealer,withdrawals:copy(s.withdrawals),waitingForPlayers,entryNumbers:s.entryNumbers?.slice(),canDealNextHand,additions:copy(s.additions),entrants:copy(s.entrants),departures:copy(s.departures),vacant:copy(s.vacant),ledger:copy(s.ledger),config:copy(s.config),elapsed:s.elapsed,smallBlind:g.smallBlind??1,bigBlind:g.bigBlind??2,nextBlinds:Poker.blinds(s.config,s.elapsed,Math.max(1,s.chipSupply)),phase:s.phase,hand:s.hand,reveal:s.reveal,guidance:s.guidance,peeking:s.peeking,actor,voting:!!s.voters,button:g.button,boards:copy(g.boards),shared:g.shared,stage:g.stage,
+    return {nextDealer,withdrawals:copy(s.withdrawals),waitingForPlayers,entryNumbers:s.entryNumbers?.slice(),canDealNextHand,additions:copy(s.additions),entrants:copy(s.entrants),departures:copy(s.departures),vacant:copy(s.vacant),ledger:copy(s.ledger),config:copy(s.config),elapsed:s.elapsed,smallBlind:g.smallBlind??1,bigBlind:g.bigBlind??2,nextBlinds:Poker.blinds(s.config,s.elapsed,Math.max(1,s.chipSupply)),phase:s.phase,hand:s.hand,assistance:s.assistance,reveal:s.reveal,guidance:s.guidance,peeking:s.peeking,actor,voting:!!s.voters,button:g.button,boards:copy(g.boards),shared:g.shared,stage:g.stage,
       nextStreet:s.phase==='public'&&actor===null&&!g.queue.length?({0:'flop',3:'turn',4:'river'}[g.boards[g.board].length]||null):null,
+      runAmounts:s.voters?[1,2,3].map(n=>Array.from({length:n},(_,j)=>
+        publicPots.reduce((sum,pot)=>sum+Poker.boardShare(pot.amount,n,j),0))):null,
       boardResults:g.boards.map((board,j)=>publicPots&&board.length===5?publicPots.map((pot,k)=>({pot:k,...copy(pot.shares[j])})):null),
       remaining:52-g.cursor,burns:g.burns.length,event,pot:b.pot,settled:b.settled,showdown,publicCards:b.publicCards,legal:s.phase==='turn'?Poker.legal(g):null,
       seats:s.names.map((name,i)=>({name,position:labels[i],seated:g.seated[i],stack:b.stacks[i],paid:b.paid[i],folded:b.folded[i],award:b.awards[i],contribution:b.total[i],returned:b.returned[i],publicCards:(showdown||b.publicCards)&&!b.folded[i],
@@ -136,13 +138,14 @@ var Match=(()=>{
       pots:b.settled?copy(b.pots):[],history:copy(b.history),historyRounds:historyRounds(g),winner:b.settled&&(s.config.format==='tournament'||s.legacyComplete)&&b.stacks.filter(v=>v>0).length===1?b.stacks.findIndex(v=>v>0):null};
   }
   function save(s){
-    return JSON.stringify({version:3,entryNumbers:s.entryNumbers,config:s.config,elapsed:s.elapsed,chipSupply:s.chipSupply,initialPlayers:s.initialPlayers,ledger:s.ledger,withdrawals:s.withdrawals,additions:s.additions,entrants:s.entrants,departures:s.departures,vacant:s.vacant,resumePhase:s.resumePhase,legacyComplete:s.legacyComplete,names:s.names,reveal:s.reveal,guidance:s.guidance,hand:s.hand,seed:s.seed,moves:s.moves,phase:s.phase,voters:s.voters,runChoice:s.runChoice,voteMin:s.voteMin});
+    return JSON.stringify({version:3,entryNumbers:s.entryNumbers,assistance:s.assistance,config:s.config,elapsed:s.elapsed,chipSupply:s.chipSupply,initialPlayers:s.initialPlayers,ledger:s.ledger,withdrawals:s.withdrawals,additions:s.additions,entrants:s.entrants,departures:s.departures,vacant:s.vacant,resumePhase:s.resumePhase,legacyComplete:s.legacyComplete,names:s.names,reveal:s.reveal,guidance:s.guidance,hand:s.hand,seed:s.seed,moves:s.moves,phase:s.phase,voters:s.voters,runChoice:s.runChoice,voteMin:s.voteMin});
   }
   function restore(text){
     if(typeof text!=='string'||text.length>1000000)throw Error('Invalid saved game.');
     const raw=JSON.parse(text);
     if(![1,2,3].includes(raw.version)||!Number.isSafeInteger(raw.hand)||raw.hand<1||!Array.isArray(raw.moves)||raw.moves.length>500||![null,1,2,3].includes(raw.runChoice)||!['seating','dealing','public','turn','handoff','showdown','result','paused'].includes(raw.phase))throw Error('Unsupported saved game.');
     const s=start(raw.names,raw.seed.deck,raw.seed.button,raw.reveal,raw.guidance===undefined?true:raw.guidance,raw.version===3?raw.config:undefined);
+    s.assistance=raw.assistance!==false;
     s.game=Poker.create(s.names.length,raw.seed.deck,{...raw.seed,manualShowdown:true});
     s.elapsed=raw.version===3?raw.elapsed:0;s.chipSupply=raw.version===3?raw.chipSupply:s.names.length*20;
     Poker.blinds(s.config,s.elapsed,Math.max(1,s.chipSupply));

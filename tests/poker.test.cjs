@@ -797,3 +797,12 @@ test('SeatPreview preserves the draw across saves, with no cards or tournament t
  assert.deepEqual(plain(M.view(game).seats.map(p=>p.name)),names);
  assert.equal(M.view(M.restore(M.save(game))).phase,'public');
 });
+test('a 24-chip tie splits evenly when folded players paid different amounts',()=>{
+ const cards=fixedDeck('2c 3c 4c 5c 6c 7c 8c 9c Tc Jc Qc Ah Kh Qh Kc Jh Ac Th');
+ let s=advance(P.create(5,cards,true),10);
+ s=P.act(s,'raise',5);s=P.act(s,'raise',8);s=P.act(s,'call');
+ for(let i=0;i<3;i++)s=P.act(s,'fold');
+ for(const n of [4,2,2]){s=advance(s,n);s=P.act(s,'check');s=P.act(s,'check');}
+ assert.deepEqual(plain(s.betting.awards),[12,0,0,0,12]);
+ assert.deepEqual(plain(s.betting.pots.map(p=>p.amount)),[24]);
+});
